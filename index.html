@@ -1,0 +1,3418 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="google" content="notranslate" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='50' fill='%230f172a'/%3E%3Ccircle cx='50' cy='50' r='42' fill='none' stroke='%238b5cf6' stroke-width='6'/%3E%3Ctext x='50' y='58' text-anchor='middle' fill='%23f8fafc' font-family='Arial,sans-serif' font-weight='900' font-size='28'%3ESF%3C/text%3E%3C/svg%3E" />
+  <title>SmartFood — Gestão & Cardápio Digital | E IA Systems</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --primary-soft: rgba(124, 58, 237, 0.12);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --info: #3b82f6;
+      --info-soft: rgba(59, 130, 246, 0.14);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.12);
+    }
+
+    html.dark {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1a2640;
+      --border: #2b3a5c;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #8b5cf6;
+      --primary-hover: #7c3aed;
+      --primary-soft: rgba(139, 92, 246, 0.18);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.18);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.18);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --info: #3b82f6;
+      --info-soft: rgba(59, 130, 246, 0.18);
+      --shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .flex-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .flex-col { display: flex; flex-direction: column; gap: 8px; }
+    .w-full { width: 100%; }
+    .text-muted { color: var(--text-muted); }
+    .text-sm { font-size: 12px; }
+    .text-xs { font-size: 11px; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .card-soft {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-warning { background: var(--warning); color: #111827; }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--surface-2); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .badge-info { background: var(--info-soft); color: var(--info); }
+
+    .logo-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      border: 2px solid var(--primary);
+    }
+    .logo-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .form-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* TELA DE AUTENTICAÇÃO */
+    .auth-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+      margin: 14px 0;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* NAVEGAÇÃO DO PAINEL DO LOJISTA (6 ABAS) */
+    .merchant-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 768px) {
+      .merchant-tabs { grid-template-columns: repeat(6, 1fr); }
+    }
+    .mtab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .mtab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .tab-badge {
+      background: var(--danger);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .status-pill-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .status-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .status-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .orders-grid,
+    .products-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 700px) {
+      .orders-grid,
+      .products-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1040px) {
+      .products-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .alert-banner {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); transform: scale(1); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); transform: scale(1.008); }
+    }
+    .new-order-pulse-banner {
+      background: var(--warning-soft);
+      border: 2px solid var(--warning);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: pulseAlert 1.5s ease-in-out infinite;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      grid-column: 1 / -1;
+    }
+
+    /* PRODUTO */
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .product-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .product-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* CLIENTE */
+    .client-shell {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 12px 12px 86px 12px;
+    }
+    .client-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 40;
+      padding: 6px 8px;
+    }
+    .cnav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 4px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .cnav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .floating-cart-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 72px;
+      z-index: 45;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.45);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* MODAIS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.modal-open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* TABELA */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* TOAST */
+    #toast-container {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 28px);
+      max-width: 420px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.info { border-left-color: var(--info); }
+
+    /* CUPOM TÉRMICO 80MM */
+    #directPrintArea { display: none; }
+    .receipt-preview {
+      background: #ffffff;
+      color: #000000;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      padding: 14px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #directPrintArea, #directPrintArea * { visibility: visible !important; }
+      #directPrintArea {
+        display: block !important;
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 80mm !important;
+        padding: 4mm !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: 'Courier New', Courier, monospace !important;
+        font-size: 12px !important;
+        line-height: 1.35 !important;
+        white-space: pre-wrap !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+  <div id="directPrintArea"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 1: ACESSO DO LOJISTA (LOGIN / CADASTRO / TESTE LOCAL)            -->
+  <!-- ===================================================================== -->
+  <div id="screen-auth" class="auth-shell">
+    <div class="auth-card">
+      <div class="flex-between">
+        <div class="flex" style="align-items:center;gap:10px;">
+          <div class="logo-circle" id="auth-logo-box"></div>
+          <div>
+            <div class="font-extrabold" style="font-size:18px;line-height:1.1;">SmartFood</div>
+            <div class="text-xs text-muted">E IA Systems • Multi-Lojista</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleTheme()" id="theme-btn-auth" title="Alternar tema">Tema</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="atab-login" onclick="switchAuthTab('login')">Entrar</button>
+        <button type="button" class="auth-tab" id="atab-register" onclick="switchAuthTab('register')">Criar Loja</button>
+      </div>
+
+      <form id="form-login" onsubmit="handleLogin(event)">
+        <div class="form-grid">
+          <div>
+            <label for="login-email">E-mail da Loja</label>
+            <input type="email" id="login-email" placeholder="seu@email.com" required />
+          </div>
+          <div>
+            <label for="login-pass">Senha</label>
+            <input type="password" id="login-pass" placeholder="Sua senha" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="margin-top:12px;">Entrar no Painel</button>
+        <button type="button" class="btn btn-outline w-full btn-sm" style="margin-top:8px;" onclick="handleResetPassword()">Esqueci minha senha</button>
+      </form>
+
+      <form id="form-register" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-grid">
+          <div>
+            <label for="reg-store-name">Nome da Loja</label>
+            <input type="text" id="reg-store-name" placeholder="Ex: Lanchonete Sabor da Hora" required />
+          </div>
+          <div>
+            <label for="reg-email">E-mail</label>
+            <input type="email" id="reg-email" placeholder="loja@email.com" required />
+          </div>
+          <div>
+            <label for="reg-pass">Senha (mín. 6 caracteres)</label>
+            <input type="password" id="reg-pass" minlength="6" placeholder="Crie uma senha" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success w-full" style="margin-top:12px;">Cadastrar Minha Loja</button>
+      </form>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);text-align:center;">
+        <button type="button" class="btn btn-outline w-full btn-sm" onclick="enterLocalDemoMode()">Entrar em Modo Teste Local</button>
+        <div class="text-xs text-muted" style="margin-top:8px;" id="auth-sync-status">Conectando ao Firebase...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 2: PAINEL DO LOJISTA (6 ABAS)                                    -->
+  <!-- ===================================================================== -->
+  <div id="screen-merchant" class="container hidden">
+    <header class="card flex-between flex-wrap" style="padding:12px 14px;">
+      <div class="flex" style="align-items:center;gap:10px;">
+        <div class="logo-circle" id="merchant-logo-box"></div>
+        <div>
+          <div class="font-extrabold" style="font-size:17px;" id="merchant-store-title">SmartFood</div>
+          <div class="flex-wrap" style="gap:6px;margin-top:2px;">
+            <button type="button" class="badge badge-success" id="toggle-store-status-btn" onclick="toggleStoreOpenStatus()" style="border:none;cursor:pointer;" title="Clique para abrir ou fechar a loja">• Aberto</button>
+            <span class="badge badge-primary" id="merchant-license-badge">Teste: 7d</span>
+            <span class="badge badge-danger hidden" id="merchant-cash-badge">Caixa Fechado</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex-wrap">
+        <button type="button" class="btn btn-primary btn-sm" onclick="copyMyStoreLink()">Copiar Link</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleTheme()" id="theme-btn-merchant">Tema</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="logoutMerchant()">Sair</button>
+      </div>
+    </header>
+
+    <div id="low-stock-global-alert" class="alert-banner hidden">
+      <div class="font-bold text-sm" id="low-stock-global-text">Insumos atingiram estoque mínimo!</div>
+      <button type="button" class="btn btn-danger btn-sm" onclick="switchMerchantTab('stock')">Ver Estoque</button>
+    </div>
+
+    <div id="license-expired-banner" class="alert-banner hidden">
+      <div class="font-bold text-sm">Seu período de teste de 7 dias expirou. Ative sua licença E IA Systems para continuar usando o painel.</div>
+      <div class="flex-wrap">
+        <button type="button" class="btn btn-primary btn-sm" onclick="switchMerchantTab('settings')">Ativar Chave</button>
+        <button type="button" class="btn btn-success btn-sm" onclick="requestLicenseWhatsApp()">Pedir Licença</button>
+      </div>
+    </div>
+
+    <nav class="merchant-tabs">
+      <button type="button" class="mtab-btn active" id="mtab-btn-orders" onclick="switchMerchantTab('orders')">Pedidos <span class="tab-badge hidden" id="badge-new-orders">0</span></button>
+      <button type="button" class="mtab-btn" id="mtab-btn-products" onclick="switchMerchantTab('products')">Produtos</button>
+      <button type="button" class="mtab-btn" id="mtab-btn-menu" onclick="switchMerchantTab('menu')">Cardápio</button>
+      <button type="button" class="mtab-btn" id="mtab-btn-cash" onclick="switchMerchantTab('cash')">Caixa</button>
+      <button type="button" class="mtab-btn" id="mtab-btn-stock" onclick="switchMerchantTab('stock')">Estoque <span class="tab-badge hidden" id="badge-low-stock">0</span></button>
+      <button type="button" class="mtab-btn" id="mtab-btn-settings" onclick="switchMerchantTab('settings')">Configurações</button>
+    </nav>
+
+    <!-- ABA 1: PEDIDOS -->
+    <section id="mtab-orders">
+      <div id="pending-order-alert-banner" class="new-order-pulse-banner hidden">
+        <div class="flex" style="align-items:center;gap:8px;font-size:13px;font-weight:800;">
+          <span id="pending-order-alert-text">Há pedido novo aguardando aceite! Alarme sonoro contínuo ativo.</span>
+        </div>
+        <button type="button" class="btn btn-warning btn-sm" onclick="toggleOrderSound()">Silenciar Alarme</button>
+      </div>
+
+      <div class="card flex-between flex-wrap" style="padding:12px 14px;">
+        <div class="flex-wrap">
+          <span class="text-xs font-extrabold">Impressão 80mm:</span>
+          <select id="quick-auto-print" style="width:auto;padding:6px 10px;font-size:12px;font-weight:700;" onchange="setQuickAutoPrintMode(this.value)">
+            <option value="manual">Manual</option>
+            <option value="on_new">Imprimir ao Chegar</option>
+            <option value="on_accept">Imprimir ao Aceitar</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="quick-auto-wa" style="width:16px;height:16px;" onchange="toggleQuickAutoWhatsApp(this.checked)" />
+            Enviar WhatsApp ao Aceitar
+          </label>
+        </div>
+        <div class="flex-wrap">
+          <button type="button" class="btn btn-outline btn-sm" onclick="testOrderAlertSound()">Testar Som</button>
+          <button type="button" class="btn btn-outline btn-sm" id="sound-toggle-btn" onclick="toggleOrderSound()">Som: Ligado</button>
+        </div>
+      </div>
+
+      <div class="status-pill-bar" id="merchant-status-pills"></div>
+      <div class="orders-grid" id="merchant-orders-list"></div>
+    </section>
+
+    <!-- ABA 2: PRODUTOS -->
+    <section id="mtab-products" class="hidden">
+      <div class="card flex-between flex-wrap">
+        <div style="flex:1;min-width:200px;">
+          <input type="text" id="merchant-prod-search" placeholder="Buscar produto por nome ou categoria..." oninput="renderMerchantProducts()" />
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openProductEditor(null)">+ Novo Produto</button>
+      </div>
+      <div class="products-grid" id="merchant-products-list"></div>
+    </section>
+
+    <!-- ABA 3: CARDÁPIO -->
+    <section id="mtab-menu" class="hidden">
+      <div class="card">
+        <div class="font-extrabold" style="font-size:16px;margin-bottom:6px;">Link Personalizado da Sua Loja</div>
+        <p class="text-sm text-muted" style="margin:0 0 10px 0;">Compartilhe este endereço com seus clientes no WhatsApp e Instagram.</p>
+        <div class="flex-wrap" style="align-items:stretch;">
+          <input type="text" id="menu-share-url" readonly style="flex:1;min-width:220px;font-weight:700;" />
+          <button type="button" class="btn btn-primary" onclick="copyMyStoreLink()">Copiar Link</button>
+          <button type="button" class="btn btn-success" onclick="viewMyStoreAsClient()">Abrir como Cliente</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:10px;">
+          <div class="font-extrabold">Prévia do Cardápio Ativo</div>
+          <span class="badge badge-info" id="menu-preview-count">0 itens ativos</span>
+        </div>
+        <div class="products-grid" id="menu-preview-list"></div>
+      </div>
+    </section>
+
+    <!-- ABA 4: CAIXA -->
+    <section id="mtab-cash" class="hidden">
+      <div id="cash-closed-view" class="card">
+        <div class="font-extrabold" style="font-size:16px;margin-bottom:6px;">Caixa Fechado</div>
+        <p class="text-sm text-muted" style="margin:0 0 12px 0;">Para registrar vendas no balcão (PDV) e controlar movimentações e entregas do turno, abra o caixa informando o Fundo de Troco.</p>
+        <button type="button" class="btn btn-success" onclick="openCashRegisterModal()">Abrir Caixa (Informar Fundo de Troco)</button>
+      </div>
+
+      <div id="cash-open-view" class="hidden">
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));">
+          <div class="stat-card">
+            <div class="text-xs text-muted font-bold">Fundo de Troco</div>
+            <div class="stat-value" id="cash-stat-initial">R$ 0,00</div>
+          </div>
+          <div class="stat-card">
+            <div class="text-xs text-muted font-bold">Vendas Balcão (PDV)</div>
+            <div class="stat-value" style="color:var(--success);" id="cash-stat-pdv">R$ 0,00</div>
+          </div>
+          <div class="stat-card">
+            <div class="text-xs text-muted font-bold">Entregas Concluídas</div>
+            <div class="stat-value" style="color:var(--primary);" id="cash-stat-delivery">R$ 0,00</div>
+          </div>
+          <div class="stat-card">
+            <div class="text-xs text-muted font-bold">Suprimentos</div>
+            <div class="stat-value" style="color:var(--info);" id="cash-stat-supply">R$ 0,00</div>
+          </div>
+          <div class="stat-card">
+            <div class="text-xs text-muted font-bold">Sangrias</div>
+            <div class="stat-value" style="color:var(--danger);" id="cash-stat-bleed">R$ 0,00</div>
+          </div>
+          <div class="stat-card">
+            <div class="text-xs text-muted font-bold">Esperado na Gaveta</div>
+            <div class="stat-value" style="color:var(--warning);" id="cash-stat-drawer">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="card flex-between flex-wrap">
+          <div class="flex-wrap">
+            <button type="button" class="btn btn-primary" onclick="openCounterSaleModal()">+ Venda Rápida Manual</button>
+            <button type="button" class="btn btn-info" style="background:var(--info);color:#fff;" onclick="openCashMovementModal('suprimento')">+ Suprimento</button>
+            <button type="button" class="btn btn-warning" onclick="openCashMovementModal('sangria')">- Sangria</button>
+          </div>
+          <button type="button" class="btn btn-danger" onclick="openBlindCloseModal()">Fechamento Cego</button>
+        </div>
+
+        <!-- GRADE DE PRODUTOS DO CARDÁPIO NO PDV (BALCÃO) -->
+        <div class="card">
+          <div class="flex-between flex-wrap" style="margin-bottom:10px;">
+            <div>
+              <div class="font-extrabold" style="font-size:15px;">PDV — Produtos do Cardápio (Balcão)</div>
+              <div class="text-xs text-muted">Toque nos produtos para montar a venda de balcão e lançar no caixa aberto.</div>
+            </div>
+            <div style="min-width:210px;flex:1;max-width:300px;">
+              <input type="text" id="pos-search-input" placeholder="Buscar produto no PDV..." oninput="renderPosProducts()" />
+            </div>
+          </div>
+          <div class="products-grid" id="pos-products-grid" style="margin-bottom:12px;"></div>
+          <div class="card-soft" id="pos-cart-panel">
+            <div class="font-bold text-sm" style="margin-bottom:6px;">Carrinho de Balcão (PDV)</div>
+            <div id="pos-cart-items" class="flex-col" style="margin-bottom:10px;"></div>
+            <div class="flex-between flex-wrap">
+              <div class="flex-wrap">
+                <select id="pos-payment-method" style="width:auto;padding:8px 10px;font-size:12px;font-weight:700;">
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Pix">Pix</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="Cartão de Débito">Cartão de Débito</option>
+                </select>
+                <input type="text" id="pos-customer-label" placeholder="Cliente/Mesa (opcional)" style="width:170px;padding:8px 10px;font-size:12px;" />
+              </div>
+              <div class="flex-wrap">
+                <span class="font-extrabold" style="font-size:16px;" id="pos-cart-total">R$ 0,00</span>
+                <button type="button" class="btn btn-success btn-sm" onclick="finalizePosCartSale()">Finalizar Venda PDV</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="font-extrabold" style="margin-bottom:8px;">Movimentações do Turno Atual</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Tipo</th>
+                  <th>Descrição / Motivo</th>
+                  <th>Pagamento</th>
+                  <th>Valor</th>
+                </tr>
+              </thead>
+              <tbody id="cash-movements-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="cash-report-card" class="card hidden"></div>
+
+      <div class="card">
+        <div class="font-extrabold" style="font-size:15px;margin-bottom:8px;">Últimos Fechamentos de Caixa</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fechado em</th>
+                <th>Total Esperado</th>
+                <th>Total Informado</th>
+                <th>Diferença</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="cash-history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 5: ESTOQUE -->
+    <section id="mtab-stock" class="hidden">
+      <div class="card flex-between flex-wrap">
+        <div>
+          <div class="font-extrabold" style="font-size:16px;">Insumos & Controle por Ficha Técnica</div>
+          <div class="text-xs text-muted">Baixa automática ao mudar pedido para Em Preparo e estorno ao Cancelar.</div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openIngredientModal(null)">+ Novo Insumo</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Insumo</th>
+                <th>Unidade</th>
+                <th>Saldo Atual</th>
+                <th>Estoque Mín.</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="ingredients-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 6: CONFIGURAÇÕES -->
+    <section id="mtab-settings" class="hidden">
+      <form onsubmit="saveMerchantSettings(event)">
+        <div class="card">
+          <div class="font-extrabold" style="font-size:15px;margin-bottom:10px;">Dados da Loja & Link Personalizado</div>
+          <div class="form-grid cols-2">
+            <div>
+              <label for="m-set-name">Nome da Loja</label>
+              <input type="text" id="m-set-name" oninput="updateSlugPreview()" required />
+            </div>
+            <div>
+              <label for="m-set-slug">Link Personalizado (slug)</label>
+              <input type="text" id="m-set-slug" placeholder="ex: doces-e-lya" oninput="updateSlugPreview()" />
+              <div class="text-xs text-muted" style="margin-top:3px;">Prévia: <strong id="m-set-slug-preview">?loja=...</strong></div>
+            </div>
+            <div>
+              <label for="m-set-city">Endereço / Cidade</label>
+              <input type="text" id="m-set-city" />
+            </div>
+            <div>
+              <label for="m-set-hours">Horário de Funcionamento</label>
+              <input type="text" id="m-set-hours" />
+            </div>
+            <div>
+              <label for="m-set-wa">WhatsApp da Loja (somente números com DDI 55)</label>
+              <input type="tel" id="m-set-wa" placeholder="5522998311025" />
+            </div>
+            <div>
+              <label for="m-set-pix">Chave Pix da Loja</label>
+              <input type="text" id="m-set-pix" placeholder="22998311025" />
+            </div>
+            <div>
+              <label for="m-set-open">Status da Loja</label>
+              <select id="m-set-open">
+                <option value="true">Aberta (Recebendo Pedidos)</option>
+                <option value="false">Fechada</option>
+              </select>
+            </div>
+            <div>
+              <label for="m-set-logo">Logomarca da Loja</label>
+              <input type="file" id="m-set-logo" accept="image/*" onchange="handleLogoUpload(event)" />
+              <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="resetStoreLogo()">Usar Logo E IA Systems</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="font-extrabold" style="font-size:15px;margin-bottom:10px;">Automação de Pedidos (Impressão 80mm & WhatsApp)</div>
+          <div class="form-grid cols-2">
+            <div>
+              <label for="m-set-autoprint">Modo de Impressão do Cupom 80mm</label>
+              <select id="m-set-autoprint">
+                <option value="manual">Manual (somente ao clicar)</option>
+                <option value="on_new">Automática ao Chegar Pedido</option>
+                <option value="on_accept">Automática ao Aceitar Pedido</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding-top:20px;">
+              <input type="checkbox" id="m-set-autowa" style="width:18px;height:18px;" />
+              <label for="m-set-autowa" style="margin:0;color:var(--text);">Abrir WhatsApp automaticamente ao aceitar</label>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label for="m-set-wa-template">Modelo da Mensagem ao Aceitar (Variáveis: {nome}, {numero}, {loja}, {tempo}, {total})</label>
+            <textarea id="m-set-wa-template" rows="3"></textarea>
+          </div>
+          <div class="flex-wrap" style="margin-top:10px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="testOrderAlertSound()">Testar Som do Alarme</button>
+            <span class="text-xs text-muted">Dica Windows: use <code>--kiosk-printing</code> no atalho do Chrome para imprimir direto na térmica 80mm.</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:10px;">
+            <div class="font-extrabold" style="font-size:15px;">Bairros e Taxas de Entrega</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="addNeighborhoodRow()">+ Adicionar Bairro</button>
+          </div>
+          <div id="m-set-neighborhoods" class="flex-col"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="margin-bottom:12px;">Salvar Configurações da Loja</button>
+      </form>
+
+      <div class="card">
+        <div class="font-extrabold" style="font-size:15px;margin-bottom:8px;">Licença SmartFood — E IA Systems</div>
+        <div class="text-sm" id="license-detail-text"></div>
+        <div class="flex-wrap" style="margin-top:10px;">
+          <input type="text" id="license-key-input" placeholder="Cole sua chave de ativação E IA Systems" style="flex:1;min-width:220px;" />
+          <button type="button" class="btn btn-success" onclick="activateLicenseKey()">Ativar Chave</button>
+          <button type="button" class="btn btn-outline" onclick="requestLicenseWhatsApp()">Solicitar Licença (WhatsApp)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 3: VISÃO DO CLIENTE (CARDÁPIO DIGITAL)                           -->
+  <!-- ===================================================================== -->
+  <div id="screen-client" class="client-shell hidden">
+    <header class="card" style="padding:14px;">
+      <div class="flex-between">
+        <div class="flex" style="align-items:center;gap:12px;">
+          <div class="logo-circle" style="width:52px;height:52px;" id="client-logo-box"></div>
+          <div>
+            <div class="font-extrabold" style="font-size:18px;" id="client-store-name">SmartFood</div>
+            <div class="text-xs text-muted" id="client-store-city">Endereço da Loja</div>
+            <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;padding:4px 10px;" onclick="openStoreWhatsApp()" id="client-store-phone-btn">WhatsApp da Loja</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleTheme()" id="theme-btn-client">Tema</button>
+      </div>
+      <div class="flex-wrap" style="margin-top:10px;">
+        <span class="badge badge-success" id="client-open-badge">• Aberto</span>
+        <span class="badge badge-info" id="client-hours-badge">Horário</span>
+      </div>
+    </header>
+
+    <div id="store-closed-banner" class="alert-banner hidden">
+      <div class="font-bold text-sm">Loja fechada no momento. Novos pedidos estão pausados.</div>
+    </div>
+
+    <!-- ABA CLIENTE: INÍCIO -->
+    <section id="ctab-home">
+      <div class="card">
+        <div class="form-grid cols-2">
+          <div>
+            <label for="client-delivery-select">Calcular entrega para seu bairro:</label>
+            <select id="client-delivery-select" onchange="onNeighborhoodChange(this.value)"></select>
+          </div>
+          <div>
+            <label for="client-search">Buscar no cardápio:</label>
+            <input type="text" id="client-search" placeholder="O que você deseja pedir hoje?" oninput="renderCatalog()" />
+          </div>
+        </div>
+      </div>
+      <div class="status-pill-bar" id="client-category-pills"></div>
+      <div class="products-grid" id="client-catalog-list"></div>
+    </section>
+
+    <!-- ABA CLIENTE: PROMOÇÕES -->
+    <section id="ctab-promos" class="hidden">
+      <div class="products-grid" id="client-promos-list"></div>
+    </section>
+
+    <!-- ABA CLIENTE: PEDIDOS -->
+    <section id="ctab-orders" class="hidden">
+      <div id="client-live-tracker"></div>
+      <div class="card">
+        <div class="font-extrabold" style="margin-bottom:8px;">Seus Pedidos Recentes</div>
+        <div id="client-history-list" class="flex-col"></div>
+      </div>
+    </section>
+
+    <!-- ABA CLIENTE: PERFIL -->
+    <section id="ctab-profile" class="hidden">
+      <div class="card">
+        <div class="font-extrabold" style="margin-bottom:8px;">Seus Dados Salvos</div>
+        <p class="text-sm text-muted" style="margin:0 0 10px 0;">Seus dados ficam salvos neste aparelho para facilitar os próximos pedidos.</p>
+        <div class="form-grid cols-2">
+          <div><label>Nome</label><input type="text" id="prof-name" oninput="syncCustomerField('name', this.value)" /></div>
+          <div><label>Telefone</label><input type="tel" id="prof-phone" oninput="syncCustomerField('phone', this.value)" /></div>
+          <div><label>Rua / Logradouro</label><input type="text" id="prof-street" oninput="syncCustomerField('street', this.value)" /></div>
+          <div><label>Número</label><input type="text" id="prof-number" oninput="syncCustomerField('number', this.value)" /></div>
+          <div><label>Complemento</label><input type="text" id="prof-comp" oninput="syncCustomerField('comp', this.value)" /></div>
+          <div><label>Referência</label><input type="text" id="prof-ref" oninput="syncCustomerField('ref', this.value)" /></div>
+        </div>
+      </div>
+    </section>
+
+    <button type="button" class="floating-cart-btn hidden" id="floating-cart-btn" onclick="openCartModal()">
+      Sacola (<span id="floating-cart-count">0</span>) • <span id="floating-cart-total">R$ 0,00</span>
+    </button>
+
+    <nav class="client-bottom-nav">
+      <button type="button" class="cnav-btn active" id="cnav-home" onclick="switchClientTab('home')">Início</button>
+      <button type="button" class="cnav-btn" id="cnav-promos" onclick="switchClientTab('promos')">Promoções</button>
+      <button type="button" class="cnav-btn" id="cnav-orders" onclick="switchClientTab('orders')">Pedidos</button>
+      <button type="button" class="cnav-btn" id="cnav-profile" onclick="switchClientTab('profile')">Perfil</button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAIS                                                                -->
+  <!-- ===================================================================== -->
+  <!-- Modal: Produto Cliente -->
+  <div class="modal-backdrop" id="modal-product">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold" id="pm-title">Produto</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-product')">Fechar</button>
+      </div>
+      <div id="pm-desc" class="text-sm text-muted" style="margin-bottom:10px;"></div>
+      <div id="pm-addons-box" style="margin-bottom:10px;"></div>
+      <div style="margin-bottom:12px;">
+        <label for="pm-notes">Observações</label>
+        <textarea id="pm-notes" rows="2" placeholder="Ex: sem cebola, ponto da carne..."></textarea>
+      </div>
+      <div class="flex-between">
+        <div class="flex" style="align-items:center;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="changePmQty(-1)">-</button>
+          <span class="font-extrabold" id="pm-qty">1</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="changePmQty(1)">+</button>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addProductToCart()">Adicionar • <span id="pm-total">R$ 0,00</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Sacola e Checkout -->
+  <div class="modal-backdrop" id="modal-cart">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold">Sua Sacola & Checkout</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-cart')">Fechar</button>
+      </div>
+      <div id="cart-items-list" class="flex-col" style="margin-bottom:12px;"></div>
+      <form onsubmit="submitClientOrder(event)">
+        <div class="form-grid cols-2">
+          <div><label>Seu Nome *</label><input type="text" id="co-name" required oninput="syncCustomerField('name', this.value)" /></div>
+          <div><label>Seu WhatsApp *</label><input type="tel" id="co-phone" required oninput="syncCustomerField('phone', this.value)" /></div>
+          <div>
+            <label>Bairro / Entrega *</label>
+            <select id="co-neighborhood" onchange="onNeighborhoodChange(this.value)"></select>
+          </div>
+          <div>
+            <label>Pagamento *</label>
+            <select id="co-payment" onchange="onPaymentChange(this.value)">
+              <option value="Pix">Pix</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Cartão de Débito">Cartão de Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+            </select>
+          </div>
+          <div><label>Rua / Logradouro *</label><input type="text" id="co-street" required oninput="syncCustomerField('street', this.value)" /></div>
+          <div><label>Número *</label><input type="text" id="co-number" required oninput="syncCustomerField('number', this.value)" /></div>
+          <div><label>Complemento</label><input type="text" id="co-comp" oninput="syncCustomerField('comp', this.value)" /></div>
+          <div><label>Ponto de Referência</label><input type="text" id="co-ref" oninput="syncCustomerField('ref', this.value)" /></div>
+        </div>
+        <div id="co-pix-box" class="card-soft" style="margin-top:10px;">
+          <div class="flex-between">
+            <div class="text-xs"><strong>Chave Pix:</strong> <span id="co-pix-key"></span></div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyPixKey()">Copiar Pix</button>
+          </div>
+        </div>
+        <div id="co-change-box" class="hidden" style="margin-top:10px;">
+          <label>Troco para quanto? (opcional)</label>
+          <input type="text" id="co-change" placeholder="Ex: R$ 50,00" oninput="syncCustomerField('changeFor', this.value)" />
+        </div>
+        <div class="card-soft" style="margin-top:12px;">
+          <div class="flex-between text-sm"><span>Subtotal</span><strong id="co-subtotal">R$ 0,00</strong></div>
+          <div class="flex-between text-sm"><span>Taxa de Entrega</span><strong id="co-fee">R$ 0,00</strong></div>
+          <div class="flex-between" style="margin-top:6px;font-size:16px;"><strong>Total</strong><strong id="co-total">R$ 0,00</strong></div>
+        </div>
+        <button type="submit" id="checkout-submit-btn" class="btn btn-success w-full" style="margin-top:12px;">Enviar Pedido Agora</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editor de Produto (com Ficha Técnica) -->
+  <div class="modal-backdrop" id="modal-product-editor">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold" id="pe-modal-title">Novo Produto</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-product-editor')">Fechar</button>
+      </div>
+      <div class="auth-tabs" style="margin-top:0;">
+        <button type="button" class="auth-tab active" id="petab-btn-basic" onclick="switchProductEditorTab('basic')">Dados & Adicionais</button>
+        <button type="button" class="auth-tab" id="petab-btn-recipe" onclick="switchProductEditorTab('recipe')">Ficha Técnica</button>
+      </div>
+      <form onsubmit="saveProductEditor(event)">
+        <input type="hidden" id="pe-id" />
+        <div id="petab-basic">
+          <div class="form-grid cols-2">
+            <div><label>Nome do Produto *</label><input type="text" id="pe-name" required /></div>
+            <div><label>Categoria *</label><input type="text" id="pe-cat" placeholder="Lanches, Bebidas..." required /></div>
+            <div><label>Preço (R$) *</label><input type="number" step="0.01" id="pe-price" required /></div>
+            <div><label>Preço Promo (opcional)</label><input type="number" step="0.01" id="pe-promo" /></div>
+            <div><label>Emoji (se sem foto)</label><input type="text" id="pe-emoji" placeholder="🍔" maxlength="4" /></div>
+            <div><label>Foto (redimensionada)</label><input type="file" id="pe-photo" accept="image/*" onchange="handleProductPhotoUpload(event)" /></div>
+          </div>
+          <div style="margin-top:8px;">
+            <label>Descrição</label>
+            <textarea id="pe-desc" rows="2"></textarea>
+          </div>
+          <div style="margin-top:10px;">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <label style="margin:0;">Adicionais / Complementos</label>
+              <button type="button" class="btn btn-outline btn-sm" onclick="addAddonRow()">+ Adicional</button>
+            </div>
+            <div id="pe-addons-list" class="flex-col"></div>
+          </div>
+        </div>
+
+        <div id="petab-recipe" class="hidden">
+          <p class="text-xs text-muted" style="margin:0 0 8px 0;">Vincule os insumos que serão baixados automaticamente quando este produto entrar em preparo.</p>
+          <div id="pe-recipe-list" class="flex-col" style="margin-bottom:8px;"></div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addRecipeRow()">+ Vincular Insumo</button>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="margin-top:14px;">Salvar Produto</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Insumo -->
+  <div class="modal-backdrop" id="modal-ingredient">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold" id="ing-modal-title">Novo Insumo</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-ingredient')">Fechar</button>
+      </div>
+      <form onsubmit="saveIngredient(event)">
+        <input type="hidden" id="ing-id" />
+        <div class="form-grid cols-2">
+          <div><label>Nome do Insumo *</label><input type="text" id="ing-name" placeholder="Ex: Pão de Hambúrguer" required /></div>
+          <div><label>Unidade *</label><input type="text" id="ing-unit" placeholder="un, kg, fatia, lata" required /></div>
+          <div><label>Saldo Atual *</label><input type="number" step="0.01" id="ing-qty" required /></div>
+          <div><label>Estoque Mínimo *</label><input type="number" step="0.01" id="ing-min" required /></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="margin-top:14px;">Salvar Insumo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Abrir Caixa -->
+  <div class="modal-backdrop" id="modal-cash-open">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold">Abertura de Caixa</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-cash-open')">Fechar</button>
+      </div>
+      <form onsubmit="confirmOpenCash(event)">
+        <label for="cash-open-amount">Fundo de Troco (R$ em dinheiro) *</label>
+        <input type="number" step="0.01" min="0" id="cash-open-amount" required placeholder="Ex: 100.00" />
+        <button type="submit" class="btn btn-success w-full" style="margin-top:12px;">Confirmar Abertura</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Sangria / Suprimento -->
+  <div class="modal-backdrop" id="modal-cash-mov">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold" id="cash-mov-title">Movimentação</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-cash-mov')">Fechar</button>
+      </div>
+      <form onsubmit="confirmCashMovement(event)">
+        <input type="hidden" id="cash-mov-type" />
+        <div class="form-grid">
+          <div><label>Valor (R$) *</label><input type="number" step="0.01" min="0.01" id="cash-mov-amount" required /></div>
+          <div><label id="cash-mov-reason-label">Motivo *</label><input type="text" id="cash-mov-reason" required placeholder="Descreva o motivo..." /></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="margin-top:12px;">Registrar Movimentação</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Venda no Balcão (PDV) -->
+  <div class="modal-backdrop" id="modal-counter-sale">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold">Venda Rápida de Balcão (PDV)</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-counter-sale')">Fechar</button>
+      </div>
+      <form onsubmit="confirmCounterSale(event)">
+        <div class="form-grid">
+          <div><label>Descrição / Cliente *</label><input type="text" id="cs-desc" required placeholder="Ex: Venda Balcão - 2x Lanche" /></div>
+          <div><label>Valor (R$) *</label><input type="number" step="0.01" min="0.01" id="cs-amount" required /></div>
+          <div>
+            <label>Forma de Pagamento *</label>
+            <select id="cs-payment">
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Pix">Pix</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Cartão de Débito">Cartão de Débito</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success w-full" style="margin-top:12px;">Registrar Venda</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Fechamento Cego -->
+  <div class="modal-backdrop" id="modal-cash-close">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold">Fechamento Cego de Caixa</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-cash-close')">Fechar</button>
+      </div>
+      <p class="text-xs text-muted" style="margin:0 0 10px 0;">Informe os valores contados na gaveta e comprovantes antes de visualizar o comparativo do sistema.</p>
+      <form onsubmit="confirmBlindClose(event)">
+        <div class="form-grid cols-2">
+          <div><label>Dinheiro Contado (R$)</label><input type="number" step="0.01" min="0" id="cc-dinheiro" value="0" required /></div>
+          <div><label>Pix (R$)</label><input type="number" step="0.01" min="0" id="cc-pix" value="0" required /></div>
+          <div><label>Cartão de Crédito (R$)</label><input type="number" step="0.01" min="0" id="cc-credito" value="0" required /></div>
+          <div><label>Cartão de Débito (R$)</label><input type="number" step="0.01" min="0" id="cc-debito" value="0" required /></div>
+        </div>
+        <button type="submit" class="btn btn-danger w-full" style="margin-top:14px;">Confirmar e Ver Relatório de Quebra</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Cupom Térmico 80mm -->
+  <div class="modal-backdrop" id="modal-receipt">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="font-extrabold">Cupom Térmico 80mm</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-receipt')">Fechar</button>
+      </div>
+      <div class="receipt-preview" id="receipt-preview-text"></div>
+      <div class="flex-wrap" style="margin-top:12px;">
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="printCurrentReceipt()">Imprimir Cupom 80mm</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-receipt')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* =====================================================================
+       LOGO INLINE SVG E IA SYSTEMS & UTILITÁRIOS
+       ===================================================================== */
+    const EIA_LOGO_SVG = `<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="50" fill="#0f172a"/><circle cx="50" cy="50" r="42" fill="none" stroke="#8b5cf6" stroke-width="5"/><text x="50" y="57" text-anchor="middle" fill="#f8fafc" font-family="Arial, sans-serif" font-weight="900" font-size="26">E IA</text></svg>`;
+    const SUPPORT_WHATSAPP = '5522998311025';
+    const MASTER_SECRET = 'EIASYS_SMARTFOOD_MASTER_2026';
+
+    /* SAFE STORAGE BLINDADO */
+    const safeStorage = (() => {
+      const mem = {};
+      return {
+        get(k) {
+          try { return window.localStorage.getItem(k); } catch { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; }
+        },
+        set(k, v) {
+          try { window.localStorage.setItem(k, v); } catch { mem[k] = String(v); }
+        },
+        remove(k) {
+          try { window.localStorage.removeItem(k); } catch { delete mem[k]; }
+        }
+      };
+    })();
+
+    const fmtBRL = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const slugify = (str) => String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'minha-loja';
+
+    const ORDER_STATUS_META = {
+      novo: { label: 'Novos', badge: 'badge-warning' },
+      preparo: { label: 'Em Preparo', badge: 'badge-info' },
+      entrega: { label: 'Saiu p/ Entrega', badge: 'badge-primary' },
+      concluido: { label: 'Concluídos', badge: 'badge-success' },
+      cancelado: { label: 'Cancelados', badge: 'badge-danger' }
+    };
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyC0Rb6qSR65AR9dmptztWNELzlc5X1hZi0",
+      authDomain: "smartfood-d6640.firebaseapp.com",
+      projectId: "smartfood-d6640",
+      storageBucket: "smartfood-d6640.firebasestorage.app",
+      messagingSenderId: "869934415530",
+      appId: "1:869934415530:web:de9f31ca973195a1ab5ad3",
+      measurementId: "G-QF54DB042P"
+    };
+
+    function getDefaultStoreConfig(name = 'SmartFood') {
+      return {
+        name,
+        slug: slugify(name),
+        city: 'Virgem Santa, Macaé - RJ',
+        whatsapp: SUPPORT_WHATSAPP,
+        pixKey: '22998311025',
+        hours: 'Terça a Domingo: 18h00 às 23h30',
+        isOpen: true,
+        customLogo: null,
+        autoPrintMode: 'on_accept',
+        autoWhatsAppOnAccept: true,
+        acceptMessageTemplate: 'Olá {nome}! Seu pedido #{numero} na *{loja}* foi *ACEITO* e já está em preparo! Tempo estimado: {tempo}. Total: {total}. Obrigado pela preferência!',
+        neighborhoods: [
+          { name: 'Retirada no Balcão', fee: 0, time: '20-30 min' },
+          { name: 'Virgem Santa', fee: 5, time: '30-45 min' },
+          { name: 'Centro', fee: 7, time: '35-50 min' }
+        ]
+      };
+    }
+
+    function getDefaultCash() {
+      return { isOpen: false, initialAmount: 0, openedAt: null, movements: [] };
+    }
+
+    const state = {
+      currentUser: null,
+      isLocalMode: false,
+      activeLojaId: null,
+      store: getDefaultStoreConfig(),
+      products: [],
+      orders: [],
+      ingredients: [],
+      cart: [],
+      posCart: [],
+      cash: getDefaultCash(),
+      cashHistory: [],
+      merchantFilter: 'novo',
+      clientCategory: 'Todos',
+      soundEnabled: true,
+      customerForm: JSON.parse(safeStorage.get('smartfood_customer_form') || 'null') || {
+        name: '', phone: '', neighborhood: 'Retirada no Balcão', street: '', number: '', comp: '', ref: '', payment: 'Pix', changeFor: ''
+      }
+    };
+
+    let appScreen = 'auth', appMode = 'auth', merchantTab = 'orders', clientTab = 'home';
+    let currentProductModal = null, currentPmQty = 1, currentEditorPhoto = null, currentReceiptOrderId = null;
+    let knownOrderIds = new Set(), printedOrderIds = new Set(), initialOrdersLoaded = false;
+    let fb = null, fbAuth = null, fbDb = null, unsubStore = null, unsubProducts = null, unsubOrders = null, unsubIngredients = null;
+
+    /* =====================================================================
+       TOAST & MODAIS & TEMA
+       ===================================================================== */
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function openModal(id) { document.getElementById(id)?.classList.add('modal-open'); }
+    function closeModal(id) { document.getElementById(id)?.classList.remove('modal-open'); }
+
+    function applyTheme(theme) {
+      const isDark = theme !== 'light';
+      document.documentElement.classList.toggle('dark', isDark);
+      safeStorage.set('smartfood_theme', isDark ? 'dark' : 'light');
+      ['theme-btn-auth', 'theme-btn-merchant', 'theme-btn-client'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.textContent = isDark ? 'Claro' : 'Escuro';
+      });
+    }
+    function toggleTheme() {
+      const curr = safeStorage.get('smartfood_theme') || 'dark';
+      applyTheme(curr === 'dark' ? 'light' : 'dark');
+    }
+
+    function setActiveScreen(screen) {
+      appScreen = screen;
+      appMode = screen;
+      document.getElementById('screen-auth').classList.toggle('hidden', screen !== 'auth');
+      document.getElementById('screen-merchant').classList.toggle('hidden', screen !== 'merchant');
+      document.getElementById('screen-client').classList.toggle('hidden', screen !== 'client');
+      if (screen !== 'merchant') stopOrderAlert();
+      else checkPendingOrderAlerts();
+    }
+
+    function renderLogos() {
+      const logoHtml = state.store.customLogo
+        ? `<img src="${state.store.customLogo}" alt="Logo" />`
+        : EIA_LOGO_SVG;
+      ['auth-logo-box', 'merchant-logo-box', 'client-logo-box'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = logoHtml;
+      });
+    }
+
+    /* =====================================================================
+       LINK PERSONALIZADO POR SLUG
+       ===================================================================== */
+    function getStoreUrl(slugOrId) {
+      const base = window.location.origin + window.location.pathname;
+      const slug = slugify(slugOrId || state.store.slug || state.store.name);
+      return `${base}?loja=${encodeURIComponent(slug)}`;
+    }
+
+    async function ensureStoreSlug(lojaId, desiredName) {
+      const s = slugify(desiredName || state.store.slug || state.store.name);
+      state.store.slug = s;
+      if (fb && fbDb && lojaId && !state.isLocalMode) {
+        try {
+          await fb.setDoc(fb.doc(fbDb, 'slugs', s), { lojaId, updatedAt: Date.now() }, { merge: true });
+          await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), { slug: s }, { merge: true });
+        } catch {}
+      }
+      return s;
+    }
+
+    async function resolveLojaFromUrl(param) {
+      const clean = String(param || '').trim();
+      if (!clean) return null;
+      if (!fb || !fbDb) return clean;
+      try {
+        const slugSnap = await fb.getDoc(fb.doc(fbDb, 'slugs', slugify(clean)));
+        if (slugSnap.exists() && slugSnap.data()?.lojaId) return slugSnap.data().lojaId;
+      } catch {}
+      try {
+        const q = fb.query(fb.collection(fbDb, 'lojas'), fb.where('slug', '==', slugify(clean)));
+        const snap = await fb.getDocs(q);
+        if (!snap.empty) return snap.docs[0].id;
+      } catch {}
+      try {
+        const idSnap = await fb.getDoc(fb.doc(fbDb, 'lojas', clean));
+        if (idSnap.exists()) return idSnap.id;
+      } catch {}
+      return clean;
+    }
+
+    function copyMyStoreLink() {
+      const url = getStoreUrl(state.store.slug || state.store.name);
+      const input = document.createElement('input');
+      input.value = url;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      showToast('Link da loja copiado!', 'success');
+    }
+
+    function viewMyStoreAsClient() {
+      const slug = slugify(state.store.slug || state.store.name);
+      window.history.replaceState({}, '', `?loja=${encodeURIComponent(slug)}`);
+      setActiveScreen('client');
+      renderAllUI();
+    }
+
+    /* =====================================================================
+       PERSISTÊNCIA LOCAL E FIREBASE V11
+       ===================================================================== */
+    function persistLocalState() {
+      safeStorage.set('smartfood_local_store', JSON.stringify(state.store));
+      safeStorage.set('smartfood_local_products', JSON.stringify(state.products));
+      safeStorage.set('smartfood_local_orders', JSON.stringify(state.orders));
+      safeStorage.set('smartfood_local_ingredients', JSON.stringify(state.ingredients));
+      safeStorage.set('smartfood_local_cash', JSON.stringify(state.cash));
+      safeStorage.set('smartfood_local_cash_history', JSON.stringify(state.cashHistory));
+    }
+
+    function loadLocalState() {
+      const st = safeStorage.get('smartfood_local_store');
+      if (st) state.store = { ...getDefaultStoreConfig(), ...JSON.parse(st) };
+      state.products = JSON.parse(safeStorage.get('smartfood_local_products') || '[]');
+      state.orders = JSON.parse(safeStorage.get('smartfood_local_orders') || '[]');
+      state.ingredients = JSON.parse(safeStorage.get('smartfood_local_ingredients') || '[]');
+      state.cash = JSON.parse(safeStorage.get('smartfood_local_cash') || 'null') || getDefaultCash();
+      state.cashHistory = JSON.parse(safeStorage.get('smartfood_local_cash_history') || '[]');
+    }
+
+    function loadLocalState() {
+      const st = safeStorage.get('smartfood_local_store');
+      if (st) state.store = { ...getDefaultStoreConfig(), ...JSON.parse(st) };
+      state.products = JSON.parse(safeStorage.get('smartfood_local_products') || '[]');
+      state.orders = JSON.parse(safeStorage.get('smartfood_local_orders') || '[]');
+      state.ingredients = JSON.parse(safeStorage.get('smartfood_local_ingredients') || '[]');
+      state.cash = JSON.parse(safeStorage.get('smartfood_local_cash') || 'null') || getDefaultCash();
+    }
+
+    async function initFirebase() {
+      const statusEl = document.getElementById('auth-sync-status');
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js')
+        ]);
+        const app = appMod.initializeApp(FIREBASE_CONFIG);
+        fbAuth = authMod.getAuth(app);
+        fbDb = fsMod.getFirestore(app);
+        fb = { ...authMod, ...fsMod };
+        if (statusEl) statusEl.textContent = 'Conectado à nuvem SmartFood';
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const lojaParam = urlParams.get('loja') || window.location.hash.replace(/^#/, '');
+        if (lojaParam) {
+          const resolvedId = await resolveLojaFromUrl(lojaParam);
+          state.activeLojaId = resolvedId;
+          subscribeLojaData(resolvedId, false);
+          setActiveScreen('client');
+          renderAllUI();
+          return;
+        }
+
+        fb.onAuthStateChanged(fbAuth, (user) => {
+          if (user) {
+            state.currentUser = user;
+            state.isLocalMode = false;
+            state.activeLojaId = user.uid;
+            subscribeLojaData(user.uid, true);
+            setActiveScreen('merchant');
+            renderAllUI();
+          } else if (!state.isLocalMode && appScreen !== 'client') {
+            setActiveScreen('auth');
+          }
+        });
+      } catch {
+        if (statusEl) statusEl.textContent = 'Modo offline disponível (use Modo Teste Local)';
+        loadLocalState();
+      }
+    }
+
+    function clearUnsubs() {
+      [unsubStore, unsubProducts, unsubOrders, unsubIngredients].forEach(fn => { if (typeof fn === 'function') fn(); });
+      unsubStore = unsubProducts = unsubOrders = unsubIngredients = null;
+    }
+
+    function subscribeLojaData(lojaId, isMerchant) {
+      clearUnsubs();
+      if (!fb || !fbDb || !lojaId) return;
+
+      unsubStore = fb.onSnapshot(fb.doc(fbDb, 'lojas', lojaId), (snap) => {
+        if (snap.exists()) {
+          state.store = { ...getDefaultStoreConfig(), ...snap.data() };
+          if (snap.data().cash) state.cash = snap.data().cash;
+          if (Array.isArray(snap.data().cashHistory)) state.cashHistory = snap.data().cashHistory;
+          if (isMerchant && state.store.slug) {
+            window.history.replaceState({}, '', `?loja=${encodeURIComponent(state.store.slug)}`);
+          }
+          renderAllUI();
+        }
+      });
+
+      unsubProducts = fb.onSnapshot(fb.collection(fbDb, 'lojas', lojaId, 'produtos'), (snap) => {
+        state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAllUI();
+      });
+
+      unsubIngredients = fb.onSnapshot(fb.collection(fbDb, 'lojas', lojaId, 'insumos'), (snap) => {
+        state.ingredients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAllUI();
+      });
+
+      const qOrders = fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'));
+      unsubOrders = fb.onSnapshot(qOrders, (snap) => {
+        const fetched = [];
+        const newlyArrived = [];
+        snap.forEach(docSnap => {
+          const data = { id: docSnap.id, ...docSnap.data() };
+          fetched.push(data);
+          if (initialOrdersLoaded && !knownOrderIds.has(docSnap.id) && String(data.status || '').toLowerCase() === 'novo') {
+            newlyArrived.push(data);
+          }
+          knownOrderIds.add(docSnap.id);
+        });
+        state.orders = fetched;
+        initialOrdersLoaded = true;
+        if (newlyArrived.length > 0 && appScreen === 'merchant') {
+          showToast('Novo pedido recebido!', 'success');
+          if (state.store.autoPrintMode === 'on_new') printOrderAuto(newlyArrived[0]);
+        }
+        renderAllUI();
+        if (appScreen === 'merchant') checkPendingOrderAlerts();
+      });
+    }
+
+    /* =====================================================================
+       AUTENTICAÇÃO
+       ===================================================================== */
+    function switchAuthTab(tab) {
+      document.getElementById('atab-login').classList.toggle('active', tab === 'login');
+      document.getElementById('atab-register').classList.toggle('active', tab === 'register');
+      document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
+    }
+
+    function normalizeAuthEmail(rawEmail) {
+      return String(rawEmail || '').trim().toLowerCase();
+    }
+
+    function mapFirebaseAuthError(err, fallbackMsg) {
+      const code = String(err?.code || '').toLowerCase();
+      if (code.includes('user-not-found')) return 'E-mail não encontrado no Firebase Auth. Confira o endereço ou o projeto smartfood-d6640.';
+      if (code.includes('wrong-password') || code.includes('invalid-credential')) return 'E-mail ou senha inválidos.';
+      if (code.includes('invalid-email')) return 'Formato de e-mail inválido.';
+      if (code.includes('too-many-requests')) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.';
+      if (code.includes('network-request-failed')) return 'Falha de rede ao contatar o Firebase. Verifique sua conexão.';
+      if (code.includes('quota-exceeded')) return 'Cota de envio de e-mails do Firebase excedida no momento.';
+      if (code.includes('unauthorized-domain')) return 'Domínio não autorizado no Firebase Authentication.';
+      if (code.includes('email-already-in-use')) return 'Este e-mail já está cadastrado. Use Entrar ou Esqueci minha senha.';
+      return err?.message ? `${fallbackMsg} (${err.code || 'erro'})` : fallbackMsg;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (!fb || !fbAuth) return showToast('Firebase indisponível. Use o Modo Teste Local.', 'error');
+      const email = normalizeAuthEmail(document.getElementById('login-email').value);
+      const pass = document.getElementById('login-pass').value;
+      document.getElementById('login-email').value = email;
+      if (!email) return showToast('Informe o e-mail da loja.', 'error');
+      try {
+        await fb.signInWithEmailAndPassword(fbAuth, email, pass);
+        showToast('Bem-vindo ao SmartFood!', 'success');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err, 'Não foi possível entrar.'), 'error');
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      if (!fb || !fbAuth) return showToast('Firebase indisponível. Use o Modo Teste Local.', 'error');
+      const name = document.getElementById('reg-store-name').value.trim();
+      const email = normalizeAuthEmail(document.getElementById('reg-email').value);
+      const pass = document.getElementById('reg-pass').value;
+      document.getElementById('reg-email').value = email;
+      try {
+        const cred = await fb.createUserWithEmailAndPassword(fbAuth, email, pass);
+        const lojaRef = fb.doc(fbDb, 'lojas', cred.user.uid);
+        const existingSnap = await fb.getDoc(lojaRef);
+        if (!existingSnap.exists()) {
+          const cfg = getDefaultStoreConfig(name);
+          await fb.setDoc(lojaRef, { ...cfg, ownerUid: cred.user.uid });
+          await ensureStoreSlug(cred.user.uid, name);
+        }
+        showToast('Loja vinculada com sucesso!', 'success');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err, 'Erro ao cadastrar loja.'), 'error');
+      }
+    }
+
+    async function handleResetPassword() {
+      const email = normalizeAuthEmail(document.getElementById('login-email').value);
+      document.getElementById('login-email').value = email;
+      if (!email) return showToast('Digite seu e-mail primeiro.', 'info');
+      if (!fb || !fbAuth) return showToast('Indisponível offline.', 'error');
+      try {
+        await fb.sendPasswordResetEmail(fbAuth, email);
+        showToast('E-mail de recuperação enviado! Confira também o Spam.', 'success');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err, 'Não foi possível enviar o e-mail.'), 'error');
+      }
+    }
+
+    function enterLocalDemoMode() {
+      state.isLocalMode = true;
+      state.currentUser = { uid: 'local-demo', email: 'demo@smartfood.local' };
+      state.activeLojaId = 'local-demo';
+      loadLocalState();
+      setActiveScreen('merchant');
+      renderAllUI();
+      showToast('Modo Teste Local ativado.', 'info');
+    }
+
+    async function logoutMerchant() {
+      stopOrderAlert();
+      clearUnsubs();
+      if (fb && fbAuth && state.currentUser && !state.isLocalMode) {
+        try { await fb.signOut(fbAuth); } catch {}
+      }
+      state.currentUser = null;
+      state.isLocalMode = false;
+      setActiveScreen('auth');
+    }
+
+    /* =====================================================================
+       ORDER ALARM CONTROLLER (LOOP CONTÍNUO + FALLBACK WAV BASE64 OFFLINE)
+       ===================================================================== */
+    const OrderAlarmController = (() => {
+      const LOOP_MS = 1800;
+      const WATCHDOG_MS = 1500;
+      let alarmIntervalId = null;
+      let watchdogId = null;
+      let testStopTimeoutId = null;
+      let audioCtx = null;
+      let fallbackAudio = null;
+      let muted = false;
+      let isRunning = false;
+      let isTestLoop = false;
+      let audioBlockedByAutoplay = false;
+
+      function buildAlertWavDataUri() {
+        const sampleRate = 8000;
+        const durationSec = 0.55;
+        const numSamples = Math.floor(sampleRate * durationSec);
+        const buffer = new ArrayBuffer(44 + numSamples * 2);
+        const view = new DataView(buffer);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples * 2, true);
+        for (let i = 0; i < numSamples; i++) {
+          const t = i / sampleRate;
+          let sample = 0;
+          if (t >= 0.02 && t < 0.22) sample = Math.sin(2 * Math.PI * 880 * t) * 0.45;
+          else if (t >= 0.28 && t < 0.52) sample = Math.sin(2 * Math.PI * 1174.66 * t) * 0.45;
+          view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true);
+        }
+        let binary = '';
+        const bytes = new Uint8Array(buffer);
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return 'data:audio/wav;base64,' + btoa(binary);
+      }
+
+      function ensureFallbackAudio() {
+        try {
+          if (!fallbackAudio) {
+            fallbackAudio = new Audio(buildAlertWavDataUri());
+            fallbackAudio.preload = 'auto';
+            fallbackAudio.volume = 0.85;
+          }
+          return fallbackAudio;
+        } catch { return null; }
+      }
+
+      function ensureContext() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!audioCtx || audioCtx.state === 'closed') audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch { return null; }
+      }
+
+      function playToneSequence(ctx, baseTime) {
+        const notes = [
+          { freq: 880, start: 0, dur: 0.16 },
+          { freq: 1174.66, start: 0.19, dur: 0.18 },
+          { freq: 880, start: 0.40, dur: 0.28 }
+        ];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, baseTime + n.start);
+          gain.gain.setValueAtTime(0.0001, baseTime + n.start);
+          gain.gain.linearRampToValueAtTime(0.32, baseTime + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, baseTime + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(baseTime + n.start);
+          osc.stop(baseTime + n.start + n.dur + 0.03);
+        });
+      }
+
+      function playFallbackAudio() {
+        const el = ensureFallbackAudio();
+        if (!el) return;
+        try {
+          el.currentTime = 0;
+          const p = el.play();
+          if (p && typeof p.catch === 'function') p.catch(() => { audioBlockedByAutoplay = true; updateUI(); });
+        } catch { audioBlockedByAutoplay = true; }
+      }
+
+      async function pulse(forceTest = false) {
+        const soundOn = !muted && state.soundEnabled !== false;
+        if (!forceTest && (!soundOn || appScreen !== 'merchant')) return;
+        const ctx = ensureContext();
+        if (!ctx) { playFallbackAudio(); return; }
+        try {
+          if (ctx.state === 'suspended' || ctx.state === 'interrupted') await ctx.resume();
+          if (ctx.state !== 'running') { audioBlockedByAutoplay = true; playFallbackAudio(); updateUI(); return; }
+          audioBlockedByAutoplay = false;
+          playToneSequence(ctx, ctx.currentTime + 0.02);
+        } catch { audioBlockedByAutoplay = true; playFallbackAudio(); updateUI(); }
+      }
+
+      function countPendingNewOrders() {
+        return (state.orders || []).filter(o => String(o.status || '').trim().toLowerCase() === 'novo').length;
+      }
+
+      function clearTimers() {
+        if (alarmIntervalId !== null) { clearInterval(alarmIntervalId); alarmIntervalId = null; }
+      }
+
+      function ensureWatchdog() {
+        if (watchdogId !== null) return;
+        watchdogId = setInterval(() => {
+          if (isTestLoop) return;
+          const soundOn = !muted && state.soundEnabled !== false;
+          if (appScreen === 'merchant' && soundOn && countPendingNewOrders() > 0) {
+            if (!isRunning || alarmIntervalId === null) { isRunning = false; start(); }
+            else updateUI();
+          } else if (isRunning) { stop(); }
+        }, WATCHDOG_MS);
+      }
+
+      function start() {
+        ensureWatchdog();
+        const soundOn = !muted && state.soundEnabled !== false;
+        if (!soundOn || appScreen !== 'merchant') { stop(); return; }
+        if (isRunning && alarmIntervalId !== null) return;
+        clearTimers();
+        isRunning = true;
+        isTestLoop = false;
+        pulse(false);
+        alarmIntervalId = setInterval(() => {
+          if (muted || state.soundEnabled === false || appScreen !== 'merchant' || countPendingNewOrders() === 0) {
+            stop(); return;
+          }
+          pulse(false);
+        }, LOOP_MS);
+        updateUI();
+      }
+
+      function stop() {
+        clearTimers();
+        if (fallbackAudio) { try { fallbackAudio.pause(); fallbackAudio.currentTime = 0; } catch {} }
+        if (testStopTimeoutId !== null) { clearTimeout(testStopTimeoutId); testStopTimeoutId = null; }
+        isRunning = false;
+        isTestLoop = false;
+        updateUI();
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        state.soundEnabled = !muted;
+        if (muted) stop(); else { ensureContext(); checkPending(); }
+        updateUI();
+      }
+
+      function testContinuous3s() {
+        ensureWatchdog();
+        muted = false;
+        state.soundEnabled = true;
+        ensureContext();
+        if (testStopTimeoutId !== null) { clearTimeout(testStopTimeoutId); testStopTimeoutId = null; }
+        clearTimers();
+        isRunning = true;
+        isTestLoop = true;
+        pulse(true);
+        alarmIntervalId = setInterval(() => pulse(true), 950);
+        testStopTimeoutId = setTimeout(() => {
+          isTestLoop = false;
+          clearTimers();
+          isRunning = false;
+          checkPending();
+        }, 3000);
+        updateUI();
+        showToast('Testando som contínuo por 3s...', 'info');
+      }
+
+      function checkPending() {
+        ensureWatchdog();
+        const newCount = countPendingNewOrders();
+        if (appScreen === 'merchant' && newCount > 0 && !muted && state.soundEnabled !== false) start();
+        else if (!isTestLoop) stop();
+        else updateUI();
+      }
+
+      function unlockAndResume() {
+        const ctx = ensureContext();
+        if (ctx && typeof ctx.resume === 'function') {
+          ctx.resume().then(() => {
+            if (ctx.state === 'running') { audioBlockedByAutoplay = false; updateUI(); }
+          }).catch(() => {});
+        }
+        if (appScreen === 'merchant' && !muted && state.soundEnabled !== false && countPendingNewOrders() > 0) {
+          if (!isRunning || alarmIntervalId === null) { isRunning = false; start(); }
+        }
+      }
+
+      function updateUI() {
+        const newCount = countPendingNewOrders();
+        const soundOn = !muted && state.soundEnabled !== false;
+        const btn = document.getElementById('sound-toggle-btn');
+        if (btn) {
+          if (!soundOn) { btn.textContent = 'Som: Desligado'; btn.className = 'btn btn-danger btn-sm'; }
+          else if (newCount > 0 && audioBlockedByAutoplay) { btn.textContent = 'Som: Toque p/ liberar'; btn.className = 'btn btn-warning btn-sm'; }
+          else if (isRunning || newCount > 0) { btn.textContent = 'Som: Tocando!'; btn.className = 'btn btn-warning btn-sm'; }
+          else { btn.textContent = 'Som: Ligado'; btn.className = 'btn btn-outline btn-sm'; }
+        }
+        const banner = document.getElementById('pending-order-alert-banner');
+        const text = document.getElementById('pending-order-alert-text');
+        if (banner) {
+          banner.classList.toggle('hidden', newCount === 0);
+          if (text) {
+            if (!soundOn) text.textContent = `${newCount} pedido(s) novo(s) aguardando aceite (som desligado).`;
+            else if (audioBlockedByAutoplay) text.textContent = `${newCount} pedido(s) novo(s) aguardando aceite! Toque em Testar Som para liberar o áudio.`;
+            else text.textContent = `${newCount} pedido(s) novo(s) aguardando aceite! Alarme sonoro contínuo tocando.`;
+          }
+        }
+      }
+
+      ensureWatchdog();
+      return { start, stop, toggleMute, testContinuous3s, checkPending, unlockAndResume, updateUI };
+    })();
+
+    const startOrderAlert = () => OrderAlarmController.start();
+    const stopOrderAlert = () => OrderAlarmController.stop();
+    const checkPendingOrderAlerts = () => OrderAlarmController.checkPending();
+    const toggleOrderSound = () => OrderAlarmController.toggleMute();
+    const testOrderAlertSound = () => OrderAlarmController.testContinuous3s();
+
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+      document.addEventListener(ev, () => OrderAlarmController.unlockAndResume(), { capture: true, passive: true });
+    });
+
+    /* =====================================================================
+       PAINEL DO LOJISTA — ABAS & PEDIDOS
+       ===================================================================== */
+    function switchMerchantTab(tab) {
+      merchantTab = tab;
+      ['orders', 'products', 'menu', 'cash', 'stock', 'settings'].forEach(t => {
+        document.getElementById(`mtab-${t}`)?.classList.toggle('hidden', t !== tab);
+        document.getElementById(`mtab-btn-${t}`)?.classList.toggle('active', t === tab);
+      });
+      if (tab === 'cash') renderCashPanel();
+      if (tab === 'menu') renderMerchantMenuPreview();
+      if (tab === 'settings') renderMerchantSettingsForm();
+    }
+
+    function setMerchantFilter(st) { state.merchantFilter = st; renderMerchantOrders(); }
+
+    function setQuickAutoPrintMode(val) {
+      state.store.autoPrintMode = val;
+      saveStoreConfigPartial({ autoPrintMode: val });
+      showToast('Modo de impressão atualizado.', 'success');
+    }
+
+    function toggleQuickAutoWhatsApp(checked) {
+      state.store.autoWhatsAppOnAccept = checked;
+      saveStoreConfigPartial({ autoWhatsAppOnAccept: checked });
+    }
+
+    async function saveStoreConfigPartial(partial) {
+      Object.assign(state.store, partial);
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId), partial, { merge: true }); } catch {}
+      } else persistLocalState();
+    }
+
+    function renderMerchantOrders() {
+      const normalizeOrderStatus = (raw) => {
+        const s = String(raw || 'novo').trim().toLowerCase();
+        if (s === 'novo' || s === 'novos' || s === 'pendente') return 'novo';
+        if (s === 'preparo' || s === 'em preparo' || s === 'confirmado' || s === 'aceito') return 'preparo';
+        if (s === 'entrega' || s === 'saiu para entrega' || s === 'saiu p/ entrega' || s === 'rota') return 'entrega';
+        if (s === 'concluido' || s === 'concluído' || s === 'entregue' || s === 'finalizado') return 'concluido';
+        if (s === 'cancelado' || s === 'cancelados') return 'cancelado';
+        return 'novo';
+      };
+
+      const ordersSection = document.getElementById('mtab-orders');
+      if (ordersSection && appScreen === 'merchant' && merchantTab === 'orders') {
+        ordersSection.classList.remove('hidden');
+      }
+
+      let pills = document.getElementById('merchant-status-pills');
+      let list = document.getElementById('merchant-orders-list');
+
+      if (ordersSection) {
+        if (!pills) {
+          pills = document.createElement('div');
+          pills.id = 'merchant-status-pills';
+          pills.className = 'status-pill-bar';
+          ordersSection.appendChild(pills);
+        }
+        if (!list) {
+          list = document.createElement('div');
+          list.id = 'merchant-orders-list';
+          list.className = 'orders-grid';
+          ordersSection.appendChild(list);
+        }
+        pills.classList.remove('hidden');
+        list.classList.remove('hidden');
+      }
+
+      const orders = Array.isArray(state.orders) ? state.orders : [];
+      const newCount = orders.filter(o => normalizeOrderStatus(o && o.status) === 'novo').length;
+      const badge = document.getElementById('badge-new-orders');
+      if (badge) { badge.textContent = String(newCount); badge.classList.toggle('hidden', newCount === 0); }
+
+      const qPrint = document.getElementById('quick-auto-print');
+      if (qPrint) qPrint.value = (state.store && state.store.autoPrintMode) || 'manual';
+      const qWa = document.getElementById('quick-auto-wa');
+      if (qWa) qWa.checked = Boolean(state.store && state.store.autoWhatsAppOnAccept);
+
+      const activeFilter = ORDER_STATUS_META[state.merchantFilter] ? state.merchantFilter : 'novo';
+      state.merchantFilter = activeFilter;
+
+      if (pills) {
+        pills.innerHTML = Object.keys(ORDER_STATUS_META).map(st => {
+          const c = orders.filter(o => normalizeOrderStatus(o && o.status) === st).length;
+          return `<button type="button" class="status-pill ${activeFilter === st ? 'active' : ''}" onclick="setMerchantFilter('${st}')">${ORDER_STATUS_META[st].label} (${c})</button>`;
+        }).join('');
+      }
+
+      if (!list) {
+        checkPendingOrderAlerts();
+        return;
+      }
+
+      const filtered = orders.filter(o => o && normalizeOrderStatus(o.status) === activeFilter);
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-state">Nenhum pedido em <strong>${ORDER_STATUS_META[activeFilter].label}</strong>.</div>`;
+        checkPendingOrderAlerts();
+        return;
+      }
+
+      list.innerHTML = filtered.map(o => {
+        const ordStatus = normalizeOrderStatus(o.status);
+        const ordId = String(o.id || '');
+        const ordNum = o.orderNumber || o.numero || ordId.slice(-4) || '—';
+        const customer = o.customer && typeof o.customer === 'object' ? o.customer : {};
+        const customerName = customer.name || o.customerName || o.nomeCliente || 'Cliente';
+        const customerPhone = customer.phone || o.phone || o.telefone || '';
+        const street = customer.street || o.street || o.endereco || '';
+        const number = customer.number || o.number || '';
+        const comp = customer.comp || o.comp || '';
+        const ref = customer.ref || o.ref || '';
+        const neighborhood = o.neighborhood || customer.neighborhood || o.bairro || '';
+        const addressLine = [
+          street ? `${escapeHtml(street)}${number ? `, nº ${escapeHtml(number)}` : ''}` : escapeHtml(o.address || ''),
+          comp ? escapeHtml(comp) : '',
+          neighborhood ? escapeHtml(neighborhood) : ''
+        ].filter(Boolean).join(' • ');
+
+        const payment = o.payment || o.paymentMethod || o.formaPagamento || 'Não informado';
+        const changeFor = o.changeFor || o.troco || '';
+        const totalValue = Number(o.total != null ? o.total : o.valorTotal) || 0;
+        const createdTs = o.createdAt || o.timestamp || Date.now();
+        const createdLabel = (() => {
+          try { return new Date(createdTs).toLocaleString('pt-BR'); } catch { return ''; }
+        })();
+
+        const rawItems = Array.isArray(o.items) ? o.items : [];
+        const itemsHtml = rawItems.length
+          ? rawItems.map(it => {
+              const qty = Number(it && it.qty) || 1;
+              const unit = Number(it && (it.unitTotal != null ? it.unitTotal : (it.price != null ? it.price : it.preco))) || 0;
+              const addonsArr = Array.isArray(it && it.addons) ? it.addons : [];
+              const ad = addonsArr.map(a => (a && a.name) ? a.name : '').filter(Boolean).join(', ');
+              const notes = (it && it.notes) ? it.notes : '';
+              return `<div>${qty}x <strong>${escapeHtml((it && (it.name || it.nome)) || 'Item')}</strong> (${fmtBRL(unit * qty)})${ad ? `<div class="text-xs text-muted">+ ${escapeHtml(ad)}</div>` : ''}${notes ? `<div class="text-xs text-muted">Obs: ${escapeHtml(notes)}</div>` : ''}</div>`;
+            }).join('')
+          : `<div class="text-xs text-muted">Itens não especificados</div>`;
+
+        const actions = [];
+        if (ordStatus === 'novo') actions.push(`<button type="button" class="btn btn-success btn-sm" onclick="updateOrderStatus('${escapeHtml(ordId)}','preparo')">Aceitar Pedido</button>`);
+        if (ordStatus === 'preparo') actions.push(`<button type="button" class="btn btn-primary btn-sm" onclick="updateOrderStatus('${escapeHtml(ordId)}','entrega')">Saiu p/ Entrega</button>`);
+        if (ordStatus === 'entrega') actions.push(`<button type="button" class="btn btn-success btn-sm" onclick="updateOrderStatus('${escapeHtml(ordId)}','concluido')">Concluir</button>`);
+        if (ordStatus !== 'cancelado' && ordStatus !== 'concluido') actions.push(`<button type="button" class="btn btn-danger btn-sm" onclick="updateOrderStatus('${escapeHtml(ordId)}','cancelado')">Cancelar</button>`);
+        actions.push(`<button type="button" class="btn btn-outline btn-sm" onclick="openOrderWhatsApp('${escapeHtml(ordId)}')">WhatsApp</button>`);
+        actions.push(`<button type="button" class="btn btn-outline btn-sm" onclick="openReceiptModal('${escapeHtml(ordId)}')">Imprimir 80mm</button>`);
+
+        const meta = ORDER_STATUS_META[ordStatus] || { label: ordStatus, badge: 'badge-info' };
+
+        return `<div class="card" style="margin-bottom:0;">
+          <div class="flex-between" style="margin-bottom:6px;">
+            <strong style="font-size:15px;">Pedido #${escapeHtml(ordNum)}</strong>
+            <span class="badge ${meta.badge}">${meta.label}</span>
+          </div>
+          ${createdLabel ? `<div class="text-xs text-muted">${escapeHtml(createdLabel)}</div>` : ''}
+          <div class="text-sm" style="margin-top:4px;"><strong>${escapeHtml(customerName)}</strong>${customerPhone ? ` • ${escapeHtml(customerPhone)}` : ''}</div>
+          ${addressLine ? `<div class="text-xs text-muted">${addressLine}</div>` : ''}
+          ${ref ? `<div class="text-xs text-muted">Ref: ${escapeHtml(ref)}</div>` : ''}
+          <div style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:8px 0;margin:8px 0;" class="text-sm">${itemsHtml}</div>
+          <div class="flex-between" style="margin-bottom:10px;">
+            <span class="text-sm">${escapeHtml(payment)}${changeFor ? ` (Troco p/ ${escapeHtml(changeFor)})` : ''}</span>
+            <strong style="color:var(--primary);font-size:16px;">${fmtBRL(totalValue)}</strong>
+          </div>
+          <div class="flex-wrap">${actions.join('')}</div>
+        </div>`;
+      }).join('');
+      checkPendingOrderAlerts();
+    }
+
+    async function updateOrderStatus(orderId, newStatus) {
+      const ord = state.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      const isAccepting = ord.status === 'novo' && newStatus === 'preparo';
+      const isCancelling = newStatus === 'cancelado';
+
+      if (isAccepting && state.store.autoWhatsAppOnAccept) openOrderWhatsApp(orderId, true);
+
+      let stockChanged = false;
+      if (isAccepting && !ord.stockDeducted) {
+        await adjustStockForOrder(ord, -1);
+        ord.stockDeducted = true;
+        stockChanged = true;
+      } else if (isCancelling && ord.stockDeducted) {
+        await adjustStockForOrder(ord, +1);
+        ord.stockDeducted = false;
+        stockChanged = true;
+      }
+
+      ord.status = newStatus;
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        const patch = { status: newStatus };
+        if (stockChanged) patch.stockDeducted = ord.stockDeducted;
+        try { await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'pedidos', orderId), patch, { merge: true }); } catch {}
+      } else persistLocalState();
+
+      renderMerchantOrders();
+      renderLiveOrderTracker();
+      if (newStatus === 'concluido' && state.cash.isOpen) {
+        syncCompletedDeliveryOrdersToCash();
+        if (merchantTab === 'cash') renderCashPanel();
+      }
+      checkPendingOrderAlerts();
+      showToast(`Pedido #${ord.orderNumber}: ${ORDER_STATUS_META[newStatus].label}`, 'success');
+      if (isAccepting && state.store.autoPrintMode === 'on_accept') setTimeout(() => printOrderAuto(ord), 400);
+    }
+
+    function openOrderWhatsApp(orderId, isAcceptTemplate = false) {
+      const ord = state.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      const phone = String(ord.customer?.phone || '').replace(/\D/g, '');
+      const waPhone = phone.startsWith('55') ? phone : `55${phone}`;
+      let msg = `Olá ${ord.customer?.name || ''}! Sobre seu pedido #${ord.orderNumber} na ${state.store.name}.`;
+      if (isAcceptTemplate) {
+        const nb = (state.store.neighborhoods || []).find(n => n.name === ord.neighborhood);
+        msg = (state.store.acceptMessageTemplate || 'Olá {nome}! Seu pedido #{numero} na *{loja}* foi ACEITO! Total: {total}.')
+          .replace(/\{nome\}/g, ord.customer?.name || '')
+          .replace(/\{numero\}/g, ord.orderNumber || '')
+          .replace(/\{loja\}/g, state.store.name || 'SmartFood')
+          .replace(/\{tempo\}/g, nb?.time || '35-50 min')
+          .replace(/\{total\}/g, fmtBRL(ord.total));
+      }
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    /* =====================================================================
+       CUPOM TÉRMICO 80MM
+       ===================================================================== */
+    function buildReceiptText(ord) {
+      const lines = [
+        `==============================`,
+        `       ${(state.store.name || 'SMARTFOOD').toUpperCase()}`,
+        `  ${state.store.city || ''}`,
+        `==============================`,
+        `PEDIDO: #${ord.orderNumber}`,
+        `DATA: ${new Date(ord.createdAt || Date.now()).toLocaleString('pt-BR')}`,
+        `------------------------------`,
+        `CLIENTE: ${ord.customer?.name || ''}`,
+        `FONE: ${ord.customer?.phone || ''}`,
+        `END: ${ord.customer?.street || ''}, ${ord.customer?.number || ''} ${ord.customer?.comp || ''}`,
+        `BAIRRO: ${ord.neighborhood || ''}`,
+        ord.customer?.ref ? `REF: ${ord.customer.ref}` : '',
+        `------------------------------`,
+        `ITENS:`,
+        ...(ord.items || []).map(it => {
+          const ad = (it.addons || []).map(a => ` + ${a.name}`).join('\n');
+          return `${it.qty}x ${it.name} - ${fmtBRL(it.unitTotal * it.qty)}${ad ? '\n' + ad : ''}${it.notes ? `\n  Obs: ${it.notes}` : ''}`;
+        }),
+        `------------------------------`,
+        `SUBTOTAL: ${fmtBRL(ord.subtotal)}`,
+        `ENTREGA:  ${fmtBRL(ord.deliveryFee)}`,
+        `TOTAL:    ${fmtBRL(ord.total)}`,
+        `PGTO:     ${ord.payment}${ord.changeFor ? ` (Troco p/ ${ord.changeFor})` : ''}`,
+        `==============================`,
+        `  SmartFood • E IA Systems`,
+        `==============================`
+      ];
+      return lines.filter(Boolean).join('\n');
+    }
+
+    function openReceiptModal(orderId) {
+      const ord = state.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      currentReceiptOrderId = orderId;
+      document.getElementById('receipt-preview-text').textContent = buildReceiptText(ord);
+      openModal('modal-receipt');
+    }
+
+    function printCurrentReceipt() {
+      const ord = state.orders.find(o => o.id === currentReceiptOrderId);
+      if (!ord) return;
+      document.getElementById('directPrintArea').textContent = buildReceiptText(ord);
+      window.print();
+    }
+
+    function printOrderAuto(ord) {
+      if (!ord || printedOrderIds.has(ord.id)) return;
+      printedOrderIds.add(ord.id);
+      document.getElementById('directPrintArea').textContent = buildReceiptText(ord);
+      window.print();
+    }
+
+    /* =====================================================================
+       CONTROLE DE CAIXA (PDV, ENTREGAS CONCLUÍDAS, FECHAMENTO CEGO E HISTÓRICO)
+       ===================================================================== */
+    function isOrderCompletedStatus(status) {
+      const s = String(status || '').trim().toLowerCase();
+      return s === 'concluido' || s === 'concluído' || s === 'entregue' || s === 'finalizado';
+    }
+
+    function normalizePaymentMethod(pay) {
+      const p = String(pay || '').trim().toLowerCase();
+      if (p.includes('pix')) return 'Pix';
+      if (p.includes('crédito') || p.includes('credito')) return 'Cartão de Crédito';
+      if (p.includes('débito') || p.includes('debito')) return 'Cartão de Débito';
+      return 'Dinheiro';
+    }
+
+    function syncCompletedDeliveryOrdersToCash() {
+      if (!state.cash || !state.cash.isOpen || !state.cash.openedAt) return;
+      if (!Array.isArray(state.cash.movements)) state.cash.movements = [];
+      const existingOrderIds = new Set(state.cash.movements.filter(m => m.orderId).map(m => m.orderId));
+      let added = false;
+      (state.orders || []).forEach(ord => {
+        if (!isOrderCompletedStatus(ord.status)) return;
+        const ts = Number(ord.completedAt || ord.updatedAt || ord.createdAt || 0);
+        if (ts < Number(state.cash.openedAt) - 60000) return;
+        if (existingOrderIds.has(ord.id)) return;
+        state.cash.movements.push({
+          at: ts || Date.now(),
+          type: 'entrega',
+          orderId: ord.id,
+          amount: Number(ord.total || 0),
+          reason: `Entrega #${ord.orderNumber || ''} - ${ord.customer?.name || 'Cliente'}`,
+          payment: normalizePaymentMethod(ord.payment)
+        });
+        existingOrderIds.add(ord.id);
+        added = true;
+      });
+      if (added) saveStoreConfigPartial({ cash: state.cash });
+    }
+
+    function renderPosProducts() {
+      const grid = document.getElementById('pos-products-grid');
+      if (!grid) return;
+      const q = (document.getElementById('pos-search-input')?.value || '').trim().toLowerCase();
+      const items = (state.products || []).filter(p => !p.paused && (!q || String(p.name || '').toLowerCase().includes(q) || String(p.category || '').toLowerCase().includes(q)));
+      if (!items.length) {
+        grid.innerHTML = `<div class="empty-state">Nenhum produto disponível encontrado para o PDV.</div>`;
+        return;
+      }
+      grid.innerHTML = items.map(p => {
+        const price = Number(p.promoPrice || p.price || 0);
+        return `<div class="product-card" style="padding:10px;">
+          <div class="flex" style="gap:8px;align-items:center;">
+            <div class="product-thumb" style="width:46px;height:46px;font-size:20px;">${p.photo ? `<img src="${p.photo}" alt="${escapeHtml(p.name)}"/>` : escapeHtml(p.emoji || '🍔')}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="font-bold text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
+              <div class="text-xs text-muted">${fmtBRL(price)}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm w-full" style="margin-top:6px;" ${!state.cash.isOpen ? 'disabled' : ''} onclick="addPosProduct('${p.id}')">+ Adicionar</button>
+        </div>`;
+      }).join('');
+    }
+
+    function addPosProduct(prodId) {
+      if (!state.cash.isOpen) return showToast('Abra o caixa antes de vender no PDV!', 'error');
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const existing = state.posCart.find(i => i.productId === prodId);
+      const unitPrice = Number(prod.promoPrice || prod.price || 0);
+      if (existing) existing.qty += 1;
+      else state.posCart.push({ productId: prod.id, name: prod.name, unitPrice, qty: 1 });
+      renderPosCart();
+    }
+
+    function changePosCartQty(idx, delta) {
+      if (!state.posCart[idx]) return;
+      state.posCart[idx].qty += delta;
+      if (state.posCart[idx].qty <= 0) state.posCart.splice(idx, 1);
+      renderPosCart();
+    }
+
+    function renderPosCart() {
+      const box = document.getElementById('pos-cart-items');
+      const totalEl = document.getElementById('pos-cart-total');
+      if (!box || !totalEl) return;
+      if (!state.posCart.length) {
+        box.innerHTML = `<div class="text-xs text-muted">Nenhum produto adicionado à venda de balcão.</div>`;
+        totalEl.textContent = fmtBRL(0);
+        return;
+      }
+      const total = state.posCart.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+      box.innerHTML = state.posCart.map((it, idx) => `<div class="flex-between text-sm">
+        <span><strong>${it.qty}x</strong> ${escapeHtml(it.name)} (${fmtBRL(it.unitPrice * it.qty)})</span>
+        <div class="flex" style="gap:4px;">
+          <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;" onclick="changePosCartQty(${idx},-1)">-</button>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;" onclick="changePosCartQty(${idx},1)">+</button>
+        </div>
+      </div>`).join('');
+      totalEl.textContent = fmtBRL(total);
+    }
+
+    function finalizePosCartSale() {
+      if (!state.cash.isOpen) return showToast('Abra o caixa primeiro!', 'error');
+      if (!state.posCart.length) return showToast('Adicione ao menos um produto do cardápio.', 'error');
+      const total = state.posCart.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+      const payment = document.getElementById('pos-payment-method')?.value || 'Dinheiro';
+      const label = (document.getElementById('pos-customer-label')?.value || '').trim();
+      const summary = state.posCart.map(i => `${i.qty}x ${i.name}`).join(', ');
+      state.cash.movements.push({
+        at: Date.now(),
+        type: 'venda',
+        amount: total,
+        reason: `PDV Balcão${label ? ' (' + label + ')' : ''}: ${summary}`,
+        payment
+      });
+      state.posCart = [];
+      if (document.getElementById('pos-customer-label')) document.getElementById('pos-customer-label').value = '';
+      saveStoreConfigPartial({ cash: state.cash });
+      renderCashPanel();
+      showToast('Venda PDV lançada no caixa!', 'success');
+    }
+
+    function renderCashBadge() {
+      const b = document.getElementById('merchant-cash-badge');
+      if (b) b.classList.toggle('hidden', state.cash.isOpen);
+    }
+
+    function renderCashHistoryTable() {
+      const tbody = document.getElementById('cash-history-body');
+      if (!tbody) return;
+      const list = state.cashHistory || [];
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;" class="text-muted">Nenhum fechamento registrado ainda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.slice(0, 15).map((r, idx) => {
+        const diffColor = r.totalDiff === 0 ? 'var(--success)' : r.totalDiff > 0 ? 'var(--info)' : 'var(--danger)';
+        const diffLabel = r.totalDiff === 0 ? 'OK' : r.totalDiff > 0 ? 'Sobra' : 'Falta';
+        return `<tr>
+          <td>${new Date(r.closedAt).toLocaleString('pt-BR')}</td>
+          <td>${fmtBRL(r.totalExpected)}</td>
+          <td>${fmtBRL(r.totalInformed)}</td>
+          <td style="color:${diffColor};font-weight:800;">${fmtBRL(r.totalDiff)} (${diffLabel})</td>
+          <td>
+            <div class="flex-wrap">
+              <button type="button" class="btn btn-outline btn-sm" onclick="viewSavedCashReport(${idx})">Ver / Imprimir</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function buildCashReportText(rep) {
+      const lines = [
+        `==============================`,
+        `  FECHAMENTO DE CAIXA 80MM`,
+        `  ${(state.store.name || 'SMARTFOOD').toUpperCase()}`,
+        `==============================`,
+        `ABERTO:  ${rep.openedAt ? new Date(rep.openedAt).toLocaleString('pt-BR') : '-'}`,
+        `FECHADO: ${new Date(rep.closedAt).toLocaleString('pt-BR')}`,
+        `------------------------------`,
+        `Fundo de Troco:  ${fmtBRL(rep.initialAmount)}`,
+        `Vendas Balcao:   ${fmtBRL(rep.totalPdv)}`,
+        `Entregas Concl.: ${fmtBRL(rep.totalDelivery)}`,
+        `Suprimentos:     ${fmtBRL(rep.totalSupply)}`,
+        `Sangrias:        -${fmtBRL(rep.totalBleed)}`,
+        `------------------------------`,
+        `CONFERENCIA POR PAGAMENTO:`
+      ];
+      Object.keys(rep.expected || {}).forEach(k => {
+        const eVal = Number(rep.expected[k] || 0);
+        const iVal = Number(rep.informed[k] || 0);
+        const dVal = iVal - eVal;
+        const status = dVal === 0 ? 'OK' : dVal > 0 ? 'SOBRA' : 'FALTA';
+        lines.push(`${k}:`);
+        lines.push(`  Esp: ${fmtBRL(eVal)} | Inf: ${fmtBRL(iVal)}`);
+        lines.push(`  Dif: ${fmtBRL(dVal)} (${status})`);
+      });
+      lines.push(`------------------------------`);
+      lines.push(`TOTAL ESPERADO:  ${fmtBRL(rep.totalExpected)}`);
+      lines.push(`TOTAL INFORMADO: ${fmtBRL(rep.totalInformed)}`);
+      lines.push(`DIFERENCA FINAL: ${fmtBRL(rep.totalDiff)}`);
+      lines.push(`==============================`);
+      lines.push(`  SmartFood • E IA Systems`);
+      lines.push(`==============================`);
+      return lines.join('\n');
+    }
+
+    let currentCashReportData = null;
+
+    function showCashReportCard(rep) {
+      currentCashReportData = rep;
+      const rows = Object.keys(rep.expected || {}).map(k => {
+        const eVal = Number(rep.expected[k] || 0);
+        const iVal = Number(rep.informed[k] || 0);
+        const diff = iVal - eVal;
+        const color = diff === 0 ? 'var(--success)' : diff > 0 ? 'var(--info)' : 'var(--danger)';
+        const label = diff === 0 ? 'OK' : diff > 0 ? 'Sobra' : 'Falta';
+        return `<tr><td><strong>${k}</strong></td><td>${fmtBRL(eVal)}</td><td>${fmtBRL(iVal)}</td><td style="color:${color};font-weight:800;">${fmtBRL(diff)} (${label})</td></tr>`;
+      }).join('');
+
+      const card = document.getElementById('cash-report-card');
+      card.innerHTML = `<div class="flex-between flex-wrap" style="margin-bottom:8px;">
+        <div>
+          <div class="font-extrabold" style="font-size:16px;">Relatório de Fechamento de Caixa</div>
+          <div class="text-xs text-muted">Fechado em ${new Date(rep.closedAt).toLocaleString('pt-BR')}</div>
+        </div>
+        <div class="flex-wrap">
+          <button type="button" class="btn btn-primary btn-sm" onclick="printCurrentCashReport()">Imprimir Relatório (80mm)</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="copyCurrentCashReportWhatsApp()">Copiar Resumo (WhatsApp)</button>
+        </div>
+      </div>
+      <div class="text-xs text-muted" style="margin-bottom:8px;">
+        Fundo: <strong>${fmtBRL(rep.initialAmount)}</strong> • Balcão PDV: <strong>${fmtBRL(rep.totalPdv)}</strong> • Entregas: <strong>${fmtBRL(rep.totalDelivery)}</strong> • Suprimentos: <strong>${fmtBRL(rep.totalSupply)}</strong> • Sangrias: <strong>${fmtBRL(rep.totalBleed)}</strong>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Forma</th><th>Esperado</th><th>Informado</th><th>Diferença</th></tr></thead><tbody>${rows}
+      <tr style="border-top:2px solid var(--border);"><td><strong>TOTAL</strong></td><td><strong>${fmtBRL(rep.totalExpected)}</strong></td><td><strong>${fmtBRL(rep.totalInformed)}</strong></td><td style="font-weight:800;">${fmtBRL(rep.totalDiff)}</td></tr>
+      </tbody></table></div>`;
+      card.classList.remove('hidden');
+    }
+
+    function viewSavedCashReport(idx) {
+      const rep = (state.cashHistory || [])[idx];
+      if (!rep) return;
+      showCashReportCard(rep);
+      document.getElementById('cash-report-card').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function printCurrentCashReport() {
+      if (!currentCashReportData) return;
+      document.getElementById('directPrintArea').textContent = buildCashReportText(currentCashReportData);
+      window.print();
+    }
+
+    function copyCurrentCashReportWhatsApp() {
+      if (!currentCashReportData) return;
+      const inp = document.createElement('textarea');
+      inp.value = buildCashReportText(currentCashReportData);
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand('copy');
+      document.body.removeChild(inp);
+      showToast('Resumo do fechamento copiado para WhatsApp!', 'success');
+    }
+
+    function renderCashPanel() {
+      renderCashBadge();
+      renderCashHistoryTable();
+      document.getElementById('cash-closed-view').classList.toggle('hidden', state.cash.isOpen);
+      document.getElementById('cash-open-view').classList.toggle('hidden', !state.cash.isOpen);
+      if (!state.cash.isOpen) return;
+
+      syncCompletedDeliveryOrdersToCash();
+      renderPosProducts();
+      renderPosCart();
+
+      const movs = state.cash.movements || [];
+      const sumType = (t) => movs.filter(m => m.type === t).reduce((s, m) => s + Number(m.amount || 0), 0);
+      const sumCashSales = movs.filter(m => (m.type === 'venda' || m.type === 'entrega') && normalizePaymentMethod(m.payment) === 'Dinheiro').reduce((s, m) => s + Number(m.amount || 0), 0);
+      const sup = sumType('suprimento');
+      const sang = sumType('sangria');
+      const drawerExpected = Number(state.cash.initialAmount || 0) + sumCashSales + sup - sang;
+
+      document.getElementById('cash-stat-initial').textContent = fmtBRL(state.cash.initialAmount);
+      document.getElementById('cash-stat-pdv').textContent = fmtBRL(sumType('venda'));
+      document.getElementById('cash-stat-delivery').textContent = fmtBRL(sumType('entrega'));
+      document.getElementById('cash-stat-supply').textContent = fmtBRL(sup);
+      document.getElementById('cash-stat-bleed').textContent = fmtBRL(sang);
+      document.getElementById('cash-stat-drawer').textContent = fmtBRL(drawerExpected);
+
+      const tbody = document.getElementById('cash-movements-body');
+      if (!movs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;" class="text-muted">Nenhuma movimentação registrada neste turno.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = movs.slice().reverse().map(m => {
+        const badgeCls = m.type === 'sangria' ? 'badge-danger' : m.type === 'suprimento' ? 'badge-info' : m.type === 'entrega' ? 'badge-primary' : 'badge-success';
+        return `<tr>
+          <td>${new Date(m.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</td>
+          <td><span class="badge ${badgeCls}">${escapeHtml(String(m.type).toUpperCase())}</span></td>
+          <td>${escapeHtml(m.reason)}</td>
+          <td>${escapeHtml(m.payment || 'Dinheiro')}</td>
+          <td><strong>${fmtBRL(m.amount)}</strong></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function openIngredientModal(id) {
+      const ing = id ? state.ingredients.find(i => i.id === id) : null;
+      document.getElementById('ing-modal-title').textContent = ing ? 'Editar Insumo' : 'Novo Insumo';
+      document.getElementById('ing-id').value = ing ? ing.id : '';
+      document.getElementById('ing-name').value = ing ? ing.name : '';
+      document.getElementById('ing-unit').value = ing ? ing.unit : 'un';
+      document.getElementById('ing-qty').value = ing ? ing.qty : 0;
+      document.getElementById('ing-min').value = ing ? ing.minQty : 5;
+      openModal('modal-ingredient');
+    }
+
+    async function saveIngredient(e) {
+      e.preventDefault();
+      const id = document.getElementById('ing-id').value || uid('ing');
+      const data = {
+        name: document.getElementById('ing-name').value.trim(),
+        unit: document.getElementById('ing-unit').value.trim(),
+        qty: Number(document.getElementById('ing-qty').value) || 0,
+        minQty: Number(document.getElementById('ing-min').value) || 0
+      };
+      const idx = state.ingredients.findIndex(i => i.id === id);
+      if (idx >= 0) state.ingredients[idx] = { id, ...data }; else state.ingredients.push({ id, ...data });
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'insumos', id), data); } catch {}
+      } else persistLocalState();
+      closeModal('modal-ingredient');
+      renderIngredientsList();
+      renderLowStockAlert();
+      showToast('Insumo salvo!', 'success');
+    }
+
+    async function deleteIngredient(id) {
+      state.ingredients = state.ingredients.filter(i => i.id !== id);
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.deleteDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'insumos', id)); } catch {}
+      } else persistLocalState();
+      renderIngredientsList();
+      renderLowStockAlert();
+    }
+
+    /* =====================================================================
+       CONTROLE DE CAIXA (ABERTURA, SANGRIA, SUPRIMENTO, FECHAMENTO CEGO)
+       ===================================================================== */
+    function renderCashBadge() {
+      const b = document.getElementById('merchant-cash-badge');
+      if (b) b.classList.toggle('hidden', state.cash.isOpen);
+    }
+
+    function renderCashPanel() {
+      renderCashBadge();
+      document.getElementById('cash-closed-view').classList.toggle('hidden', state.cash.isOpen);
+      document.getElementById('cash-open-view').classList.toggle('hidden', !state.cash.isOpen);
+      if (!state.cash.isOpen) return;
+
+      const movs = state.cash.movements || [];
+      const sum = (t) => movs.filter(m => m.type === t).reduce((s, m) => s + Number(m.amount || 0), 0);
+      document.getElementById('cash-stat-initial').textContent = fmtBRL(state.cash.initialAmount);
+      document.getElementById('cash-stat-sales').textContent = fmtBRL(sum('venda'));
+      document.getElementById('cash-stat-supply').textContent = fmtBRL(sum('suprimento'));
+      document.getElementById('cash-stat-bleed').textContent = fmtBRL(sum('sangria'));
+
+      const tbody = document.getElementById('cash-movements-body');
+      if (!movs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;" class="text-muted">Nenhuma movimentação registrada neste turno.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = movs.slice().reverse().map(m => `<tr>
+        <td>${new Date(m.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</td>
+        <td><span class="badge ${m.type === 'sangria' ? 'badge-danger' : m.type === 'suprimento' ? 'badge-info' : 'badge-success'}">${escapeHtml(m.type.toUpperCase())}</span></td>
+        <td>${escapeHtml(m.reason)}</td>
+        <td>${escapeHtml(m.payment || 'Dinheiro')}</td>
+        <td><strong>${fmtBRL(m.amount)}</strong></td>
+      </tr>`).join('');
+    }
+
+    function openCashRegisterModal() { document.getElementById('cash-open-amount').value = ''; openModal('modal-cash-open'); }
+    function confirmOpenCash(e) {
+      e.preventDefault();
+      state.cash = {
+        isOpen: true,
+        initialAmount: Number(document.getElementById('cash-open-amount').value) || 0,
+        openedAt: Date.now(),
+        movements: []
+      };
+      document.getElementById('cash-report-card').classList.add('hidden');
+      saveStoreConfigPartial({ cash: state.cash });
+      closeModal('modal-cash-open');
+      renderCashPanel();
+      showToast('Caixa aberto com sucesso!', 'success');
+    }
+
+    function openCashMovementModal(type) {
+      if (!state.cash.isOpen) return showToast('Abra o caixa primeiro!', 'error');
+      document.getElementById('cash-mov-type').value = type;
+      document.getElementById('cash-mov-title').textContent = type === 'sangria' ? 'Registrar Sangria (Retirada)' : 'Registrar Suprimento (Entrada)';
+      document.getElementById('cash-mov-amount').value = '';
+      document.getElementById('cash-mov-reason').value = '';
+      openModal('modal-cash-mov');
+    }
+
+    function confirmCashMovement(e) {
+      e.preventDefault();
+      const type = document.getElementById('cash-mov-type').value;
+      const amount = Number(document.getElementById('cash-mov-amount').value) || 0;
+      const reason = document.getElementById('cash-mov-reason').value.trim();
+      if (!reason) return showToast('Informe o motivo obrigatório.', 'error');
+      state.cash.movements.push({ at: Date.now(), type, amount, reason, payment: 'Dinheiro' });
+      saveStoreConfigPartial({ cash: state.cash });
+      closeModal('modal-cash-mov');
+      renderCashPanel();
+      showToast(`${type === 'sangria' ? 'Sangria' : 'Suprimento'} registrado!`, 'success');
+    }
+
+    function openCounterSaleModal() {
+      if (!state.cash.isOpen) return showToast('Abra o caixa antes de registrar vendas no balcão!', 'error');
+      document.getElementById('cs-desc').value = '';
+      document.getElementById('cs-amount').value = '';
+      openModal('modal-counter-sale');
+    }
+
+    function confirmCounterSale(e) {
+      e.preventDefault();
+      const reason = document.getElementById('cs-desc').value.trim();
+      const amount = Number(document.getElementById('cs-amount').value) || 0;
+      const payment = document.getElementById('cs-payment').value;
+      state.cash.movements.push({ at: Date.now(), type: 'venda', amount, reason, payment });
+      saveStoreConfigPartial({ cash: state.cash });
+      closeModal('modal-counter-sale');
+      renderCashPanel();
+      showToast('Venda no balcão registrada!', 'success');
+    }
+
+    function openBlindCloseModal() {
+      if (!state.cash.isOpen) return;
+      ['cc-dinheiro', 'cc-pix', 'cc-credito', 'cc-debito'].forEach(id => document.getElementById(id).value = '0');
+      openModal('modal-cash-close');
+    }
+
+    function confirmBlindClose(e) {
+      e.preventDefault();
+      syncCompletedDeliveryOrdersToCash();
+      const inf = {
+        'Dinheiro': Number(document.getElementById('cc-dinheiro').value) || 0,
+        'Pix': Number(document.getElementById('cc-pix').value) || 0,
+        'Cartão de Crédito': Number(document.getElementById('cc-credito').value) || 0,
+        'Cartão de Débito': Number(document.getElementById('cc-debito').value) || 0
+      };
+      const movs = state.cash.movements || [];
+      const sumPay = (p) => movs.filter(m => (m.type === 'venda' || m.type === 'entrega') && normalizePaymentMethod(m.payment) === p).reduce((s, m) => s + Number(m.amount || 0), 0);
+      const totalPdv = movs.filter(m => m.type === 'venda').reduce((s, m) => s + Number(m.amount || 0), 0);
+      const totalDelivery = movs.filter(m => m.type === 'entrega').reduce((s, m) => s + Number(m.amount || 0), 0);
+      const totalSupply = movs.filter(m => m.type === 'suprimento').reduce((s, m) => s + Number(m.amount || 0), 0);
+      const totalBleed = movs.filter(m => m.type === 'sangria').reduce((s, m) => s + Number(m.amount || 0), 0);
+
+      const esp = {
+        'Dinheiro': Number(state.cash.initialAmount || 0) + sumPay('Dinheiro') + totalSupply - totalBleed,
+        'Pix': sumPay('Pix'),
+        'Cartão de Crédito': sumPay('Cartão de Crédito'),
+        'Cartão de Débito': sumPay('Cartão de Débito')
+      };
+
+      const totalExpected = Object.values(esp).reduce((a, b) => a + b, 0);
+      const totalInformed = Object.values(inf).reduce((a, b) => a + b, 0);
+      const rep = {
+        openedAt: state.cash.openedAt,
+        closedAt: Date.now(),
+        initialAmount: Number(state.cash.initialAmount || 0),
+        totalPdv,
+        totalDelivery,
+        totalSupply,
+        totalBleed,
+        expected: esp,
+        informed: inf,
+        totalExpected,
+        totalInformed,
+        totalDiff: totalInformed - totalExpected
+      };
+
+      if (!Array.isArray(state.cashHistory)) state.cashHistory = [];
+      state.cashHistory.unshift(rep);
+      state.cashHistory = state.cashHistory.slice(0, 30);
+
+      showCashReportCard(rep);
+      state.cash = getDefaultCash();
+      state.posCart = [];
+      saveStoreConfigPartial({ cash: state.cash, cashHistory: state.cashHistory });
+      closeModal('modal-cash-close');
+      renderCashPanel();
+      showToast('Caixa fechado! Relatório gerado e salvo no histórico.', 'info');
+    }
+
+    /* =====================================================================
+       PRODUTOS CRUD + CARDÁPIO PRÉVIA
+       ===================================================================== */
+    function renderMerchantProducts() {
+      const q = (document.getElementById('merchant-prod-search')?.value || '').toLowerCase();
+      const list = document.getElementById('merchant-products-list');
+      const items = state.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q));
+      if (!items.length) {
+        list.innerHTML = `<div class="empty-state">Nenhum produto cadastrado.<br/><button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="openProductEditor(null)">+ Cadastrar Primeiro Produto</button></div>`;
+        return;
+      }
+      list.innerHTML = items.map(p => `<div class="product-card">
+        <div class="flex" style="gap:10px;">
+          <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${escapeHtml(p.name)}"/>` : escapeHtml(p.emoji || '🍔')}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="font-extrabold">${escapeHtml(p.name)}</div>
+            <div class="text-xs text-muted">${escapeHtml(p.category || 'Geral')}</div>
+            <div style="margin-top:4px;"><strong>${fmtBRL(p.promoPrice || p.price)}</strong> ${p.promoPrice ? `<span class="text-xs text-muted" style="text-decoration:line-through;">${fmtBRL(p.price)}</span>` : ''}</div>
+          </div>
+        </div>
+        <div class="flex-between">
+          <span class="badge ${p.paused ? 'badge-danger' : 'badge-success'}">${p.paused ? 'Pausado' : 'Ativo'}</span>
+          <div class="flex-wrap">
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleProductPause('${p.id}')">${p.paused ? 'Ativar' : 'Pausar'}</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openProductEditor('${p.id}')">Editar</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Excluir</button>
+          </div>
+        </div>
+      </div>`).join('');
+    }
+
+    function renderMerchantMenuPreview() {
+      document.getElementById('menu-share-url').value = getStoreUrl(state.store.slug || state.store.name);
+      const active = state.products.filter(p => !p.paused);
+      document.getElementById('menu-preview-count').textContent = `${active.length} item(ns) ativo(s)`;
+      const list = document.getElementById('menu-preview-list');
+      if (!active.length) { list.innerHTML = `<div class="empty-state">Nenhum produto ativo no cardápio.</div>`; return; }
+      list.innerHTML = active.map(p => `<div class="product-card"><div class="flex" style="gap:10px;"><div class="product-thumb">${p.photo ? `<img src="${p.photo}"/>` : escapeHtml(p.emoji || '🍔')}</div><div><div class="font-extrabold">${escapeHtml(p.name)}</div><div class="text-xs text-muted">${escapeHtml(p.description || '')}</div><strong style="color:var(--primary);">${fmtBRL(p.promoPrice || p.price)}</strong></div></div></div>`).join('');
+    }
+
+    function switchProductEditorTab(tab) {
+      document.getElementById('petab-btn-basic').classList.toggle('active', tab === 'basic');
+      document.getElementById('petab-btn-recipe').classList.toggle('active', tab === 'recipe');
+      document.getElementById('petab-basic').classList.toggle('hidden', tab !== 'basic');
+      document.getElementById('petab-recipe').classList.toggle('hidden', tab !== 'recipe');
+    }
+
+    function addAddonRow(name = '', price = 0) {
+      const box = document.getElementById('pe-addons-list');
+      const div = document.createElement('div');
+      div.className = 'flex';
+      div.innerHTML = `<input type="text" class="addon-name" placeholder="Ex: Bacon Extra" value="${escapeHtml(name)}" style="flex:2;" /><input type="number" step="0.01" class="addon-price" placeholder="R$" value="${price}" style="flex:1;" /><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>`;
+      box.appendChild(div);
+    }
+
+    function addRecipeRow(ingredientId = '', qty = 1) {
+      const box = document.getElementById('pe-recipe-list');
+      const opts = state.ingredients.map(i => `<option value="${i.id}" ${i.id === ingredientId ? 'selected' : ''}>${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('');
+      const div = document.createElement('div');
+      div.className = 'flex';
+      div.innerHTML = `<select class="rec-ing" style="flex:2;">${opts || '<option value="">Cadastre insumos primeiro</option>'}</select><input type="number" step="0.01" class="rec-qty" value="${qty}" style="flex:1;" /><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>`;
+      box.appendChild(div);
+    }
+
+    function handleProductPhotoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const max = 420;
+          const scale = Math.min(max / img.width, max / img.height, 1);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentEditorPhoto = canvas.toDataURL('image/jpeg', 0.78);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openProductEditor(id) {
+      const p = id ? state.products.find(x => x.id === id) : null;
+      currentEditorPhoto = p ? p.photo || null : null;
+      document.getElementById('pe-modal-title').textContent = p ? 'Editar Produto' : 'Novo Produto';
+      document.getElementById('pe-id').value = p ? p.id : '';
+      document.getElementById('pe-name').value = p ? p.name : '';
+      document.getElementById('pe-cat').value = p ? p.category : '';
+      document.getElementById('pe-price').value = p ? p.price : '';
+      document.getElementById('pe-promo').value = p && p.promoPrice ? p.promoPrice : '';
+      document.getElementById('pe-emoji').value = p ? p.emoji || '🍔' : '🍔';
+      document.getElementById('pe-desc').value = p ? p.description || '' : '';
+      document.getElementById('pe-addons-list').innerHTML = '';
+      (p?.addons || []).forEach(a => addAddonRow(a.name, a.price));
+      document.getElementById('pe-recipe-list').innerHTML = '';
+      (p?.recipe || []).forEach(r => addRecipeRow(r.ingredientId, r.qty));
+      switchProductEditorTab('basic');
+      openModal('modal-product-editor');
+    }
+
+    async function saveProductEditor(e) {
+      e.preventDefault();
+      const id = document.getElementById('pe-id').value || uid('prod');
+      const addons = Array.from(document.querySelectorAll('#pe-addons-list > div')).map(d => ({
+        name: d.querySelector('.addon-name').value.trim(),
+        price: Number(d.querySelector('.addon-price').value) || 0
+      })).filter(a => a.name);
+      const recipe = Array.from(document.querySelectorAll('#pe-recipe-list > div')).map(d => ({
+        ingredientId: d.querySelector('.rec-ing').value,
+        qty: Number(d.querySelector('.rec-qty').value) || 0
+      })).filter(r => r.ingredientId && r.qty > 0);
+      const promoVal = document.getElementById('pe-promo').value;
+      const data = {
+        name: document.getElementById('pe-name').value.trim(),
+        category: document.getElementById('pe-cat').value.trim() || 'Geral',
+        price: Number(document.getElementById('pe-price').value) || 0,
+        promoPrice: promoVal ? Number(promoVal) : null,
+        emoji: document.getElementById('pe-emoji').value.trim() || '🍔',
+        photo: currentEditorPhoto,
+        description: document.getElementById('pe-desc').value.trim(),
+        addons,
+        recipe,
+        paused: false
+      };
+      const idx = state.products.findIndex(x => x.id === id);
+      if (idx >= 0) state.products[idx] = { id, ...data }; else state.products.push({ id, ...data });
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'produtos', id), data); } catch {}
+      } else persistLocalState();
+      closeModal('modal-product-editor');
+      renderAllUI();
+      showToast('Produto salvo!', 'success');
+    }
+
+    async function toggleProductPause(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      p.paused = !p.paused;
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'produtos', id), { paused: p.paused }, { merge: true }); } catch {}
+      } else persistLocalState();
+      renderAllUI();
+    }
+
+    async function deleteProduct(id) {
+      state.products = state.products.filter(x => x.id !== id);
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.deleteDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'produtos', id)); } catch {}
+      } else persistLocalState();
+      renderAllUI();
+    }
+
+    /* =====================================================================
+       CONFIGURAÇÕES & LICENCIAMENTO E IA SYSTEMS (HMAC-SHA256)
+       ===================================================================== */
+    function updateSlugPreview() {
+      const raw = document.getElementById('m-set-slug').value || document.getElementById('m-set-name').value;
+      document.getElementById('m-set-slug-preview').textContent = `?loja=${slugify(raw)}`;
+    }
+
+    function addNeighborhoodRow(name = '', fee = 0, time = '30-45 min') {
+      const box = document.getElementById('m-set-neighborhoods');
+      const div = document.createElement('div');
+      div.className = 'flex-wrap';
+      div.innerHTML = `<input type="text" class="nb-name" value="${escapeHtml(name)}" placeholder="Bairro" style="flex:2;min-width:140px;" /><input type="number" step="0.01" class="nb-fee" value="${fee}" placeholder="Taxa R$" style="flex:1;min-width:80px;" /><input type="text" class="nb-time" value="${escapeHtml(time)}" placeholder="Tempo" style="flex:1;min-width:90px;" /><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>`;
+      box.appendChild(div);
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.store.customLogo = ev.target.result;
+        renderLogos();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetStoreLogo() { state.store.customLogo = null; renderLogos(); }
+
+    function renderMerchantSettingsForm() {
+      document.getElementById('m-set-name').value = state.store.name || '';
+      document.getElementById('m-set-slug').value = state.store.slug || slugify(state.store.name);
+      document.getElementById('m-set-city').value = state.store.city || '';
+      document.getElementById('m-set-hours').value = state.store.hours || '';
+      document.getElementById('m-set-wa').value = state.store.whatsapp || '';
+      document.getElementById('m-set-pix').value = state.store.pixKey || '';
+      document.getElementById('m-set-open').value = String(state.store.isOpen !== false);
+      document.getElementById('m-set-autoprint').value = state.store.autoPrintMode || 'manual';
+      document.getElementById('m-set-autowa').checked = Boolean(state.store.autoWhatsAppOnAccept);
+      document.getElementById('m-set-wa-template').value = state.store.acceptMessageTemplate || '';
+      const nbBox = document.getElementById('m-set-neighborhoods');
+      nbBox.innerHTML = '';
+      (state.store.neighborhoods || []).forEach(n => addNeighborhoodRow(n.name, n.fee, n.time));
+      updateSlugPreview();
+      updateLicenseUI();
+    }
+
+    async function saveMerchantSettings(e) {
+      e.preventDefault();
+      const neighborhoods = Array.from(document.querySelectorAll('#m-set-neighborhoods > div')).map(d => ({
+        name: d.querySelector('.nb-name').value.trim(),
+        fee: Number(d.querySelector('.nb-fee').value) || 0,
+        time: d.querySelector('.nb-time').value.trim() || '30-45 min'
+      })).filter(n => n.name);
+
+      const newName = document.getElementById('m-set-name').value.trim();
+      const newSlug = slugify(document.getElementById('m-set-slug').value || newName);
+      Object.assign(state.store, {
+        name: newName,
+        slug: newSlug,
+        city: document.getElementById('m-set-city').value.trim(),
+        hours: document.getElementById('m-set-hours').value.trim(),
+        whatsapp: document.getElementById('m-set-wa').value.trim(),
+        pixKey: document.getElementById('m-set-pix').value.trim(),
+        isOpen: document.getElementById('m-set-open').value === 'true',
+        autoPrintMode: document.getElementById('m-set-autoprint').value,
+        autoWhatsAppOnAccept: document.getElementById('m-set-autowa').checked,
+        acceptMessageTemplate: document.getElementById('m-set-wa-template').value.trim(),
+        neighborhoods
+      });
+      await ensureStoreSlug(state.activeLojaId, newSlug);
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId), state.store, { merge: true }); } catch {}
+      } else persistLocalState();
+      window.history.replaceState({}, '', `?loja=${encodeURIComponent(newSlug)}`);
+      renderAllUI();
+      showToast('Configurações salvas!', 'success');
+    }
+
+    function getDeviceId() {
+      let id = safeStorage.get('smartfood_device_id');
+      if (!id) {
+        id = 'SF-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        safeStorage.set('smartfood_device_id', id);
+      }
+      return id;
+    }
+
+    function getLicenseStatus() {
+      const savedKey = safeStorage.get('smartfood_license_key');
+      if (savedKey) return { active: true, label: 'Licença Ativa', expired: false };
+      let start = Number(safeStorage.get('smartfood_trial_start'));
+      if (!start) { start = Date.now(); safeStorage.set('smartfood_trial_start', String(start)); }
+      const daysUsed = Math.floor((Date.now() - start) / 86400000);
+      const left = Math.max(0, 7 - daysUsed);
+      return { active: false, label: left > 0 ? `Teste: ${left}d` : 'Teste Expirado', expired: left === 0 };
+    }
+
+    function updateLicenseUI() {
+      const st = getLicenseStatus();
+      const b = document.getElementById('merchant-license-badge');
+      if (b) { b.textContent = st.label; b.className = `badge ${st.active ? 'badge-success' : st.expired ? 'badge-danger' : 'badge-primary'}`; }
+      document.getElementById('license-expired-banner')?.classList.toggle('hidden', !st.expired);
+      const d = document.getElementById('license-detail-text');
+      if (d) d.innerHTML = `ID do Dispositivo: <strong>${getDeviceId()}</strong> • Status: <strong>${st.label}</strong>`;
+    }
+
+    async function hmacHex(secret, message) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+      return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    async function activateLicenseKey() {
+      const raw = document.getElementById('license-key-input').value.trim().toUpperCase();
+      if (!raw) return showToast('Digite sua chave de ativação.', 'error');
+      try {
+        const parts = raw.split('-');
+        const validity = parts[0];
+        const sig = parts[1];
+        const expected = (await hmacHex(MASTER_SECRET, `SMARTFOOD|${getDeviceId()}|${validity}`)).slice(0, 12);
+        if (sig && sig === expected) {
+          safeStorage.set('smartfood_license_key', raw);
+          updateLicenseUI();
+          showToast('Licença ativada com sucesso!', 'success');
+        } else {
+          showToast('Chave inválida para este dispositivo.', 'error');
+        }
+      } catch {
+        showToast('Erro ao validar chave.', 'error');
+      }
+    }
+
+    function requestLicenseWhatsApp() {
+      const msg = `Olá E IA Systems! Quero ativar minha licença do *SmartFood*.\nLoja: ${state.store.name}\nID do Dispositivo: ${getDeviceId()}\nStatus: ${getLicenseStatus().label}`;
+      window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    /* =====================================================================
+       VISÃO DO CLIENTE (CARDÁPIO DIGITAL)
+       ===================================================================== */
+    function switchClientTab(tab) {
+      clientTab = tab;
+      ['home', 'promos', 'orders', 'profile'].forEach(t => {
+        document.getElementById(`ctab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`cnav-${t}`).classList.toggle('active', t === tab);
+      });
+    }
+
+    function openStoreWhatsApp() {
+      const raw = String(state.store.whatsapp || SUPPORT_WHATSAPP).replace(/\D/g, '');
+      const wa = raw.startsWith('55') ? raw : `55${raw}`;
+      window.open(`https://wa.me/${wa}?text=${encodeURIComponent('Olá! Vim pelo cardápio digital ' + state.store.name)}`, '_blank');
+    }
+
+    function syncCustomerField(field, value) {
+      state.customerForm[field] = value;
+      safeStorage.set('smartfood_customer_form', JSON.stringify(state.customerForm));
+    }
+
+    function hydrateCheckoutForm() {
+      const f = state.customerForm;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v || ''; };
+      setVal('co-name', f.name); setVal('prof-name', f.name);
+      setVal('co-phone', f.phone); setVal('prof-phone', f.phone);
+      setVal('co-street', f.street); setVal('prof-street', f.street);
+      setVal('co-number', f.number); setVal('prof-number', f.number);
+      setVal('co-comp', f.comp); setVal('prof-comp', f.comp);
+      setVal('co-ref', f.ref); setVal('prof-ref', f.ref);
+      setVal('co-change', f.changeFor);
+      document.getElementById('co-pix-key').textContent = state.store.pixKey || '';
+    }
+
+    function renderNeighborhoodSelects() {
+      const opts = (state.store.neighborhoods || []).map(n =>
+        `<option value="${escapeHtml(n.name)}" ${state.customerForm.neighborhood === n.name ? 'selected' : ''}>${escapeHtml(n.name)} (${fmtBRL(n.fee)})</option>`
+      ).join('');
+      ['client-delivery-select', 'co-neighborhood'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
+    }
+
+    function onNeighborhoodChange(name) {
+      syncCustomerField('neighborhood', name);
+      renderNeighborhoodSelects();
+      updateCheckoutTotalsOnly();
+    }
+
+    function onPaymentChange(pay) {
+      syncCustomerField('payment', pay);
+      document.getElementById('co-pix-box').classList.toggle('hidden', pay !== 'Pix');
+      document.getElementById('co-change-box').classList.toggle('hidden', pay !== 'Dinheiro');
+    }
+
+    function copyPixKey() {
+      const inp = document.createElement('input');
+      inp.value = state.store.pixKey || '';
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand('copy');
+      document.body.removeChild(inp);
+      showToast('Chave Pix copiada!', 'success');
+    }
+
+    function renderCatalog() {
+      const active = state.products.filter(p => !p.paused);
+      const cats = ['Todos', ...new Set(active.map(p => p.category || 'Geral'))];
+      document.getElementById('client-category-pills').innerHTML = cats.map(c =>
+        `<button type="button" class="status-pill ${state.clientCategory === c ? 'active' : ''}" onclick="state.clientCategory='${escapeHtml(c)}';renderCatalog();">${escapeHtml(c)}</button>`
+      ).join('');
+
+      const q = (document.getElementById('client-search')?.value || '').toLowerCase();
+      const filtered = active.filter(p => (state.clientCategory === 'Todos' || (p.category || 'Geral') === state.clientCategory) && (!q || p.name.toLowerCase().includes(q)));
+      const box = document.getElementById('client-catalog-list');
+      if (!filtered.length) { box.innerHTML = `<div class="empty-state">Nenhum item disponível no momento.</div>`; return; }
+      box.innerHTML = filtered.map(p => `<div class="product-card" style="cursor:pointer;" onclick="openProductModal('${p.id}')">
+        <div class="flex" style="gap:10px;">
+          <div class="product-thumb">${p.photo ? `<img src="${p.photo}"/>` : escapeHtml(p.emoji || '🍔')}</div>
+          <div style="flex:1;">
+            <div class="font-extrabold">${escapeHtml(p.name)}</div>
+            <div class="text-xs text-muted">${escapeHtml(p.description || '')}</div>
+            <div style="margin-top:4px;"><strong style="color:var(--primary);">${fmtBRL(p.promoPrice || p.price)}</strong></div>
+          </div>
+        </div>
+      </div>`).join('');
+    }
+
+    function renderPromos() {
+      const promos = state.products.filter(p => !p.paused && p.promoPrice);
+      const box = document.getElementById('client-promos-list');
+      if (!promos.length) { box.innerHTML = `<div class="empty-state">Nenhuma promoção ativa hoje.</div>`; return; }
+      box.innerHTML = promos.map(p => `<div class="product-card" style="cursor:pointer;" onclick="openProductModal('${p.id}')"><div class="font-extrabold">${escapeHtml(p.name)}</div><div><strong style="color:var(--success);">${fmtBRL(p.promoPrice)}</strong> <span class="text-xs text-muted" style="text-decoration:line-through;">${fmtBRL(p.price)}</span></div></div>`).join('');
+    }
+
+    function openProductModal(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      currentProductModal = p;
+      currentPmQty = 1;
+      document.getElementById('pm-title').textContent = p.name;
+      document.getElementById('pm-desc').textContent = p.description || '';
+      document.getElementById('pm-notes').value = '';
+      document.getElementById('pm-qty').textContent = '1';
+      document.getElementById('pm-addons-box').innerHTML = (p.addons || []).map((a, idx) =>
+        `<label style="display:flex;align-items:center;justify-content:space-between;color:var(--text);padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer;"><span><input type="checkbox" class="pm-addon-chk" data-idx="${idx}" onchange="updatePmTotal()" style="width:16px;height:16px;margin-right:6px;" />${escapeHtml(a.name)}</span><strong>+ ${fmtBRL(a.price)}</strong></label>`
+      ).join('');
+      updatePmTotal();
+      openModal('modal-product');
+    }
+
+    function changePmQty(delta) {
+      currentPmQty = Math.max(1, currentPmQty + delta);
+      document.getElementById('pm-qty').textContent = currentPmQty;
+      updatePmTotal();
+    }
+
+    function updatePmTotal() {
+      if (!currentProductModal) return;
+      let unit = Number(currentProductModal.promoPrice || currentProductModal.price);
+      document.querySelectorAll('.pm-addon-chk:checked').forEach(ch => {
+        unit += Number(currentProductModal.addons[Number(ch.dataset.idx)]?.price || 0);
+      });
+      document.getElementById('pm-total').textContent = fmtBRL(unit * currentPmQty);
+    }
+
+    function addProductToCart() {
+      if (!currentProductModal) return;
+      const addons = [];
+      let unitTotal = Number(currentProductModal.promoPrice || currentProductModal.price);
+      document.querySelectorAll('.pm-addon-chk:checked').forEach(ch => {
+        const a = currentProductModal.addons[Number(ch.dataset.idx)];
+        if (a) { addons.push(a); unitTotal += Number(a.price || 0); }
+      });
+      state.cart.push({
+        productId: currentProductModal.id,
+        name: currentProductModal.name,
+        qty: currentPmQty,
+        unitTotal,
+        addons,
+        notes: document.getElementById('pm-notes').value.trim()
+      });
+      closeModal('modal-product');
+      renderCartItems();
+      showToast('Item adicionado à sacola!', 'success');
+    }
+
+    function openCartModal() { hydrateCheckoutForm(); renderNeighborhoodSelects(); renderCartItems(); openModal('modal-cart'); }
+
+    function updateCheckoutTotalsOnly() {
+      const subtotal = state.cart.reduce((s, it) => s + (it.unitTotal * it.qty), 0);
+      const nb = (state.store.neighborhoods || []).find(n => n.name === state.customerForm.neighborhood);
+      const fee = nb ? Number(nb.fee || 0) : 0;
+      const total = subtotal + fee;
+      document.getElementById('co-subtotal').textContent = fmtBRL(subtotal);
+      document.getElementById('co-fee').textContent = fmtBRL(fee);
+      document.getElementById('co-total').textContent = fmtBRL(total);
+      const count = state.cart.reduce((s, it) => s + it.qty, 0);
+      const btn = document.getElementById('floating-cart-btn');
+      btn.classList.toggle('hidden', count === 0);
+      document.getElementById('floating-cart-count').textContent = count;
+      document.getElementById('floating-cart-total').textContent = fmtBRL(total);
+    }
+
+    function renderCartItems() {
+      const box = document.getElementById('cart-items-list');
+      if (!state.cart.length) {
+        box.innerHTML = `<div class="text-sm text-muted" style="text-align:center;">Sua sacola está vazia.</div>`;
+      } else {
+        box.innerHTML = state.cart.map((it, idx) => `<div class="card-soft flex-between"><div><strong>${it.qty}x ${escapeHtml(it.name)}</strong><div class="text-xs text-muted">${fmtBRL(it.unitTotal * it.qty)}</div></div><button type="button" class="btn btn-danger btn-sm" onclick="state.cart.splice(${idx},1);renderCartItems();">Remover</button></div>`).join('');
+      }
+      updateCheckoutTotalsOnly();
+    }
+
+    async function submitClientOrder(e) {
+      e.preventDefault();
+      if (state.store.isOpen === false) return showToast('A loja está fechada no momento. Novos pedidos estão pausados.', 'error');
+      if (!state.cart.length) return showToast('Sua sacola está vazia.', 'error');
+      const subtotal = state.cart.reduce((s, it) => s + (it.unitTotal * it.qty), 0);
+      const nb = (state.store.neighborhoods || []).find(n => n.name === state.customerForm.neighborhood);
+      const deliveryFee = nb ? Number(nb.fee || 0) : 0;
+      const orderNum = String(1000 + state.orders.length + 1);
+      const ord = {
+        id: uid('ord'),
+        orderNumber: orderNum,
+        status: 'novo',
+        createdAt: Date.now(),
+        items: state.cart.slice(),
+        subtotal,
+        deliveryFee,
+        total: subtotal + deliveryFee,
+        neighborhood: state.customerForm.neighborhood,
+        payment: document.getElementById('co-payment').value,
+        changeFor: state.customerForm.changeFor,
+        customer: { ...state.customerForm },
+        stockDeducted: false
+      };
+      state.orders.unshift(ord);
+      safeStorage.set('smartfood_last_order_id', ord.id);
+      if (fb && fbDb && state.activeLojaId && !state.isLocalMode) {
+        try { await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'pedidos', ord.id), ord); } catch {}
+      } else persistLocalState();
+      state.cart = [];
+      closeModal('modal-cart');
+      renderCartItems();
+      renderLiveOrderTracker();
+      switchClientTab('orders');
+      showToast(`Pedido #${orderNum} enviado!`, 'success');
+    }
+
+    function renderLiveOrderTracker() {
+      const lastId = safeStorage.get('smartfood_last_order_id');
+      const ord = state.orders.find(o => o.id === lastId);
+      const box = document.getElementById('client-live-tracker');
+      if (!ord) { box.innerHTML = ''; return; }
+      const meta = ORDER_STATUS_META[ord.status] || { label: ord.status, badge: 'badge-info' };
+      box.innerHTML = `<div class="card"><div class="flex-between"><strong>Acompanhar Pedido #${escapeHtml(ord.orderNumber)}</strong><span class="badge ${meta.badge}">${meta.label}</span></div><div class="text-sm text-muted" style="margin-top:4px;">Total: ${fmtBRL(ord.total)} • ${escapeHtml(ord.payment)}</div></div>`;
+    }
+
+    function renderClientHistory() {
+      const box = document.getElementById('client-history-list');
+      if (!state.orders.length) { box.innerHTML = `<div class="text-sm text-muted">Nenhum pedido ainda.</div>`; return; }
+      box.innerHTML = state.orders.slice(0, 10).map(o => `<div class="card-soft flex-between"><div><strong>#${escapeHtml(o.orderNumber)}</strong> • ${fmtBRL(o.total)}</div><span class="badge ${ORDER_STATUS_META[o.status]?.badge || 'badge-info'}">${ORDER_STATUS_META[o.status]?.label || o.status}</span></div>`).join('');
+    }
+
+    /* =====================================================================
+       RENDERIZAÇÃO GERAL & BOOT
+       ===================================================================== */
+    async function toggleStoreOpenStatus() {
+      const nextOpen = !(state.store.isOpen !== false);
+      state.store.isOpen = nextOpen;
+      await saveStoreConfigPartial({ isOpen: nextOpen });
+      persistLocalState();
+      renderStoreStatusUI();
+      showToast(nextOpen ? 'Loja aberta! Recebendo novos pedidos.' : 'Loja fechada! Novos pedidos pausados.', nextOpen ? 'success' : 'info');
+    }
+
+    function renderStoreStatusUI() {
+      const isOpen = state.store.isOpen !== false;
+      const btn = document.getElementById('toggle-store-status-btn');
+      if (btn) {
+        btn.textContent = isOpen ? '• Aberto' : '• Fechado';
+        btn.className = `badge ${isOpen ? 'badge-success' : 'badge-danger'}`;
+      }
+      const cBadge = document.getElementById('client-open-badge');
+      if (cBadge) {
+        cBadge.textContent = isOpen ? '• Aberto' : '• Fechado';
+        cBadge.className = `badge ${isOpen ? 'badge-success' : 'badge-danger'}`;
+      }
+      const closedBanner = document.getElementById('store-closed-banner');
+      if (closedBanner) closedBanner.classList.toggle('hidden', isOpen);
+      const checkoutBtn = document.getElementById('checkout-submit-btn');
+      if (checkoutBtn) {
+        checkoutBtn.disabled = !isOpen;
+        checkoutBtn.textContent = isOpen ? 'Enviar Pedido Agora' : 'Loja Fechada no Momento';
+      }
+      const openSelect = document.getElementById('m-set-open');
+      if (openSelect && document.activeElement !== openSelect) openSelect.value = String(isOpen);
+    }
+
+    function renderStoreHeader() {
+      renderLogos();
+      document.getElementById('merchant-store-title').textContent = state.store.name || 'SmartFood';
+      document.getElementById('client-store-name').textContent = state.store.name || 'SmartFood';
+      document.getElementById('client-store-city').textContent = state.store.city || '';
+      document.getElementById('client-hours-badge').textContent = state.store.hours || '';
+      renderStoreStatusUI();
+    }
+
+    /**
+     * Exibe ou oculta o banner de alerta de estoque baixo e atualiza o badge da aba Estoque.
+     * Definida no escopo global (window) e protegida por try/catch para nunca travar renderAllUI().
+     */
+    window.renderLowStockAlert = function renderLowStockAlert() {
+      try {
+        const ingredients = Array.isArray(window.state?.ingredients)
+          ? window.state.ingredients
+          : (typeof state !== 'undefined' && Array.isArray(state?.ingredients) ? state.ingredients : []);
+
+        const lowItems = ingredients.filter(item => {
+          const qty = Number(item?.qty ?? item?.stock ?? 0);
+          const min = Number(item?.minQty ?? item?.minStock ?? 0);
+          return min > 0 && qty <= min;
+        });
+
+        const badge = document.getElementById('badge-low-stock');
+        if (badge) {
+          badge.textContent = String(lowItems.length);
+          badge.classList.toggle('hidden', lowItems.length === 0);
+        }
+
+        const globalBanner = document.getElementById('low-stock-global-alert');
+        const globalText = document.getElementById('low-stock-global-text');
+        if (globalBanner) {
+          globalBanner.classList.toggle('hidden', lowItems.length === 0);
+          if (globalText && lowItems.length > 0) {
+            const names = lowItems.map(i => i.name || 'Insumo').join(', ');
+            globalText.textContent = `Estoque baixo: ${lowItems.length} insumo(s) no mínimo (${names}).`;
+          }
+        }
+
+        const banner = document.getElementById('low-stock-alert-banner');
+        if (banner) {
+          if (lowItems.length === 0) {
+            banner.classList.add('hidden');
+            banner.classList.add('oculta');
+            banner.innerHTML = '';
+          } else {
+            const names = lowItems.map(i => escapeHtml(i.name || 'Insumo')).join(', ');
+            banner.classList.remove('hidden');
+            banner.classList.remove('oculta');
+            banner.innerHTML = `<strong>Estoque baixo:</strong> ${lowItems.length} insumo(s) no mínimo (${names}).`;
+          }
+        }
+      } catch (err) {
+        console.warn('Falha segura ao renderizar alerta de estoque baixo:', err);
+      }
+    };
+
+    function renderAllUI() {
+      renderStoreHeader();
+      if (typeof window.renderLowStockAlert === 'function') window.renderLowStockAlert();
+      renderCashBadge();
+      renderNeighborhoodSelects();
+      renderCatalog();
+      renderPromos();
+      hydrateCheckoutForm();
+      renderCartItems();
+      renderLiveOrderTracker();
+      renderClientHistory();
+      if (appScreen === 'merchant') {
+        updateLicenseUI();
+        renderMerchantOrders();
+        renderMerchantProducts();
+        renderIngredientsList();
+        if (merchantTab === 'cash') renderCashPanel();
+        if (merchantTab === 'menu') renderMerchantMenuPreview();
+        checkPendingOrderAlerts();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(safeStorage.get('smartfood_theme') || 'dark');
+      renderLogos();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
