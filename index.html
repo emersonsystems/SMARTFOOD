@@ -5488,14 +5488,18 @@
       const existingAddonNames = new Set(baseAddons.map(x => String(x?.name || '').trim().toLowerCase()));
       const prodCatLow = String(prod?.category || 'Pratos Principais').trim().toLowerCase();
       const isSnackDish = prodCatLow.includes('lanche') || prodCatLow.includes('hamburg') || prodCatLow.includes('burger') || prodCatLow.includes('combo') || prodCatLow.includes('sanduiche');
+      const normCatKey = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
       const isAllowedForCurrentDish = (item) => {
+        const prodKey = normCatKey(prod?.category || 'Pratos Principais');
         if (!Array.isArray(item?.addonTargetCategories)) {
-          return prodCatLow === 'pratos principais' || isSnackDish;
+          return prodKey === 'pratos principais' || prodKey.includes('marmit') || isSnackDish;
         }
+        if (item.addonTargetCategories.length === 0) return false;
         return item.addonTargetCategories.some(c => {
-          const targetLow = String(c || '').trim().toLowerCase();
-          if (targetLow === prodCatLow) return true;
-          if (isSnackDish && (targetLow.includes('lanche') || targetLow === 'pratos principais')) return true;
+          const targetKey = normCatKey(c);
+          if (targetKey === prodKey) return true;
+          if ((prodKey === 'pratos principais' || prodKey.includes('marmit')) && (targetKey === 'pratos principais' || targetKey.includes('marmit'))) return true;
+          if (isSnackDish && (targetKey.includes('lanche') || targetKey === 'pratos principais')) return true;
           return false;
         });
       };
@@ -5545,7 +5549,7 @@
       });
       const extraSideProducts = state.products.filter(p => {
         if (!isProductActiveForMenu(p)) return false;
-        const catNorm = String(p?.category || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+        const catNorm = normCatKey(p?.category || '');
         const nameLow = String(p?.name || '').trim().toLowerCase();
         const isSideOrDrink = catNorm === 'acompanhamentos'
           || catNorm.startsWith('cobertura')
@@ -5556,8 +5560,7 @@
           || catNorm.startsWith('bebida');
         if (!isSideOrDrink) return false;
         if (!isAllowedForCurrentDish(p)) return false;
-        return !existingAddonNames.has(nameLow)
-          && !existingAddonNames.has('acomp: ' + nameLow)
+        return !existingAddonNames.has('acomp: ' + nameLow)
           && !existingAddonNames.has('salada: ' + nameLow)
           && !existingAddonNames.has('guarnição: ' + nameLow)
           && !existingAddonNames.has('guarnicao: ' + nameLow)
@@ -5657,7 +5660,9 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
                 ${groups[g].filter(a => {
                   const lowName = normalizeItemKey(a.displayName);
                   const matchedProd = productStatusByKey.get(lowName);
-                  const isPaused = (matchedProd ? matchedProd.disabled : !!a.disabled) || isAddonPausedInSystem(a.name || a.displayName, !!a.disabled);
+                  const isPaused = (g === 'Guarnições e Saladas')
+                    ? !!(matchedProd ? matchedProd.disabled : a.disabled)
+                    : ((matchedProd ? matchedProd.disabled : !!a.disabled) || isAddonPausedInSystem(a.name || a.displayName, !!a.disabled));
                   return !isPaused;
                 }).map(a => {
                   const safeNameAttr = String(a.displayName).replace(/"/g, '&quot;');
@@ -5671,7 +5676,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
                       <strong style="color:var(--primary);font-size:11px;">${priceNum > 0 ? '+' + formatBRL(priceNum) : 'Grátis'}</strong>
                     </div>
                     <div class="flex-wrap" style="gap:4px;flex-shrink:0;">
-                      <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;" data-name="${safeNameAttr}" data-group="${safeGroupJs}" class="btn btn-outline btn-sm pm-addon-minus" style="padding:2px 7px;">-</button>
+                      <button type="button" class="btn btn-outline btn-sm pm-addon-minus" style="padding:2px 7px;" data-name="${safeNameAttr}" data-group="${safeGroupJs}">-</button>
                       <strong class="pm-addon-qty" data-group="${g}" data-name="${safeNameAttr}" data-price="${priceNum}" style="min-width:16px;text-align:center;">0</strong>
                       <button type="button" data-name="${safeNameAttr}" data-group="${safeGroupJs}" class="btn btn-outline btn-sm pm-addon-plus" style="padding:2px 7px;">+</button>
                     </div>
