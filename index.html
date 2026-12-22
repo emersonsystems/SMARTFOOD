@@ -3205,6 +3205,9 @@
           clearStoreDirty('products');
           return false;
         }
+        if ((Date.now() - __lastLocalSaveTs) < 12000) {
+          return true;
+        }
       }
       return true;
     }
@@ -8807,6 +8810,104 @@
 
   
     window.handleMerchantLogin = handleMerchantLogin;
-</script>
+
+    window.restoreBackupJson = async function restoreBackupJson(ev) {
+      try {
+        const file = ev?.target?.files && ev.target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || typeof data !== 'object') {
+          showToast('Arquivo JSON inválido.', 'error');
+          return;
+        }
+
+        const restoredProducts = Array.isArray(data.products) ? data.products : [];
+        const restoredCategories = Array.isArray(data.customCategories)
+          ? data.customCategories
+          : (Array.isArray(data.categoryOrder) ? data.categoryOrder : []);
+
+        markStoreDirty('store', 'neighborhoods', 'categories', 'products');
+
+        if (data.store && typeof data.store === 'object') {
+          const lockedSlug = state.store?.slug || safeStorage.getItem('smartfood_merchant_slug') || '';
+          state.store = {
+            ...getDefaultStoreConfig(),
+            ...state.store,
+            ...data.store,
+            slug: data.store.slug || lockedSlug || slugify(data.store.name || 'smartfood')
+          };
+        }
+        if (Array.isArray(data.neighborhoods) && data.neighborhoods.length) {
+          state.neighborhoods = data.neighborhoods;
+        }
+        if (restoredCategories.length) {
+          state.customCategories = restoredCategories;
+          state.categoryOrder = restoredCategories;
+          state.categoriesInitialized = true;
+          state.deletedCategories = [];
+          state.visibleCategories = data.visibleCategories && typeof data.visibleCategories === 'object'
+            ? data.visibleCategories
+            : Object.fromEntries(restoredCategories.map(c => [c, true]));
+        }
+
+        const isLanchonete = String(state.store?.segment || '').toLowerCase() === 'lanchonete';
+        state.products = restoredProducts.map((p, idx) => ({
+          ...p,
+          id: String(p.id || ('p_rest_' + Date.now() + '_' + idx)),
+          category: String(p.category || 'Geral').trim() || 'Geral',
+          freeProteins: isLanchonete ? 0 : Number(p.freeProteins || 0),
+          extraProteinPrice: isLanchonete ? 0 : Number(p.extraProteinPrice || 0),
+          showInMenu: p.showInMenu !== false,
+          active: p.active !== false,
+          sortOrder: Number.isFinite(Number(p.sortOrder)) ? Number(p.sortOrder) : idx
+        }));
+
+        if (Array.isArray(data.coupons)) state.coupons = data.coupons;
+        if (Array.isArray(data.customers)) state.customers = data.customers;
+        if (Array.isArray(data.couriers)) state.couriers = data.couriers;
+        if (Array.isArray(data.employees)) state.employees = data.employees;
+        if (Array.isArray(data.expenses)) state.expenses = data.expenses;
+
+        saveLocalBackup();
+
+        if (fb && fbDb && state.activeLojaId && state.activeLojaId !== 'local_default') {
+          const lojaRef = fb.doc(fbDb, 'lojas', state.activeLojaId);
+          await fb.setDoc(lojaRef, {
+            ...state.store,
+            neighborhoods: state.neighborhoods,
+            coupons: state.coupons,
+            customers: state.customers,
+            couriers: state.couriers,
+            employees: state.employees,
+            expenses: state.expenses,
+            customCategories: state.customCategories,
+            categoryOrder: state.categoryOrder,
+            deletedCategories: [],
+            categoriesInitialized: true,
+            visibleCategories: state.visibleCategories,
+            updatedAt: Date.now()
+          }, { merge: true });
+
+          const prodCol = fb.collection(fbDb, 'lojas', state.activeLojaId, 'produtos');
+          for (const p of state.products) {
+            await fb.setDoc(fb.doc(prodCol, p.id), p, { merge: true });
+          }
+        }
+
+        clearStoreDirty('store', 'neighborhoods', 'categories', 'products');
+        renderAllUI();
+        if (merchantTab === 'menu') renderMerchantMenuPreview();
+        closeModal('backup-modal');
+        showToast(`Backup restaurado: ${state.products.length} produto(s) salvos!`, 'success');
+      } catch (err) {
+        console.error('restoreBackupJson:', err);
+        showToast('Erro ao restaurar JSON. Verifique o arquivo.', 'error');
+      } finally {
+        if (ev?.target) ev.target.value = '';
+      }
+    };
+
+  </script>
 </body>
 </html>
