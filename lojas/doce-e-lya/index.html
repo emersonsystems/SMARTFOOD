@@ -9753,6 +9753,23 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     });
 
   
+    
+    (function clearRedirectGuardWhenStable() {
+      try {
+        window.addEventListener('load', () => {
+          setTimeout(() => {
+            try {
+              Object.keys(sessionStorage).forEach(k => {
+                if (k.startsWith('sf_path_redirect_guard_') || k.startsWith('sf_uid_redirect_guard_')) {
+                  sessionStorage.removeItem(k);
+                }
+              });
+            } catch {}
+          }, 2500);
+        });
+      } catch {}
+    })();
+
     window.handleMerchantLogin = handleMerchantLogin;
 
     window.restoreBackupJson = async function restoreBackupJson(ev) {
@@ -9926,6 +9943,33 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       });
     })();
 
+</script>
+
+<script>
+    async function clearForeignSessionAndReload() {
+      try { if (typeof forceSignOutForeignAccount === 'function') await forceSignOutForeignAccount(); } catch {}
+      try {
+        if (typeof safeStorage !== 'undefined' && safeStorage) {
+          safeStorage.removeItem('smartfood_merchant_slug');
+          safeStorage.removeItem('smartfood_panel_mode');
+          safeStorage.removeItem('smartfood_client_locked_slug');
+          safeStorage.removeItem('smartfood_local_backup_v1');
+        }
+      } catch {}
+      try {
+        ['smartfood_merchant_slug','smartfood_panel_mode','smartfood_client_locked_slug','smartfood_local_backup_v1'].forEach(k => localStorage.removeItem(k));
+      } catch {}
+      try { if (typeof clearStoreSessionTraces === 'function') clearStoreSessionTraces(true); } catch {}
+      try {
+        Object.keys(sessionStorage).forEach(k => {
+          if (k.startsWith('sf_path_redirect_guard_') || k.startsWith('sf_uid_redirect_guard_')) {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch {}
+      window.location.reload();
+    }
+    window.clearForeignSessionAndReload = clearForeignSessionAndReload;
 </script>
 </body>
 </html>
