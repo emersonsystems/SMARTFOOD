@@ -4220,10 +4220,14 @@
         if (isMeatOrProteinCategory(cat)) return false;
         if (!isCategoryVisibleInMenu(cat)) return false;
         const catNorm = String(cat || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-        if (catNorm === 'guarnicoes e saladas' && isSnackSegment()) return false;
+        if ((catNorm === 'guarnicoes e saladas' || catNorm === 'acompanhamentos') && isSnackSegment()) return false;
         const isMain = cat.toLowerCase() === 'pratos principais';
         const price = Number(p.promoPrice || p.price || 0);
         if (isMain && price <= 0) return false;
+        if ((catNorm === 'guarnicoes e saladas' || catNorm === 'guarnicoes e salada') && price <= 0 && !p.isStandaloneSide) {
+          const acompVisible = isCategoryVisibleInMenu('Acompanhamentos');
+          if (!acompVisible) return false;
+        }
         return true;
       });
       const allCategories = sortCategoriesByOrder([...new Set(activeProducts.map(p => (p.category || 'Geral').trim() || 'Geral'))]);
