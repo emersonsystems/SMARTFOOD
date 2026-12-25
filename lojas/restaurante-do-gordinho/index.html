@@ -4605,9 +4605,21 @@
       return fromCustom;
     }
 
+    
+    function isRestaurantWithProteinSelector(prod, store = state.store) {
+      const seg = typeof getStoreSegmentNormalized === 'function'
+        ? getStoreSegmentNormalized(store)
+        : String(store?.segment || '').toLowerCase();
+      const isRestaurantSeg = seg === 'restaurante' || seg === 'marmitaria' || seg === 'refeicao' || seg === 'refeições';
+      if (!isRestaurantSeg) return false;
+      if (prod && typeof prod.showProteinSelector === 'boolean') return prod.showProteinSelector;
+      return typeof shouldShowProteinSelector === 'function' ? !!shouldShowProteinSelector(prod, store) : true;
+    }
+
     function shouldHideSideCategoryInModal(groupName, prod) {
       const norm = String(groupName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
       if (norm !== 'guarnicoes e saladas') return false;
+      if (!isRestaurantWithProteinSelector(prod)) return true;
       if (isSnackSegment()) return true;
       if (prod && isSnackOrMainCategory(prod.category)) return true;
       return false;
@@ -5480,8 +5492,9 @@
 
         let finalCat = cat;
         if (finalCat === 'Guarnições e Saladas' && shouldHideSideCategoryInModal(finalCat, currentProduct)) {
-          finalCat = 'Adicionais';
+          finalCat = (isCategoryRegisteredInStore('Adicionais') || isCategoryRegisteredInStore('Adicionais / Complementos')) ? 'Adicionais' : 'Acompanhamentos';
         }
+        if (!groups[finalCat]) groups[finalCat] = [];
         groups[finalCat].push({ ...a, displayName: label });
       });
       return groups;
@@ -5964,7 +5977,7 @@
       const showProteins = (() => { try { return shouldShowProteinSelector(prod, state.store) && (isMarmitexOrDishProduct(prod) || (isComboProduct(prod) && prod.comboAllowAddons !== false)); } catch (e) { return shouldShowProteinSelector(prod, state.store); } })();
       const extraProteinProducts = state.products.filter(p => {
         if (!showProteins) return false;
-        if (!isProductActiveForMenu(p)) return false;
+        if (!isProductActiveForMenu(p) || p.showInMenu === false) return false;
         const nameLow = String(p?.name || '').trim().toLowerCase();
         if (!isMeatOrProteinCategory(p?.category)) return false;
         if (nameLow === 'carne, frango e linguiça' || nameLow === 'carne, frango e linguica') return false;
@@ -6022,12 +6035,21 @@
       const groups = groupAddonsByCategory(addons, prod);
       const hasAdicionaisCat = isCategoryRegisteredInStore('Adicionais') || isCategoryRegisteredInStore('Adicionais / Complementos');
       if (!isSnackDish && !hasAdicionaisCat) {
+        const isHiddenProteinAddon = (x) => {
+          const nm = String(x?.displayName || x?.name || '').trim().toLowerCase();
+          if (!nm) return false;
+          const matchProd = (state.products || []).find(p => String(p?.name || '').trim().toLowerCase() === nm);
+          if (matchProd && (matchProd.showInMenu === false || isMeatOrProteinCategory(matchProd.category))) return true;
+          return nm.startsWith('carne:') || nm.startsWith('proteína:') || nm.startsWith('proteina:');
+        };
         if (groups['Adicionais']?.length) {
-          groups['Guarnições e Saladas'].push(...groups['Adicionais']);
+          const kept = groups['Adicionais'].filter(x => !isHiddenProteinAddon(x));
+          groups['Guarnições e Saladas'].push(...kept);
           groups['Adicionais'] = [];
         }
         if (groups['Adicionais / Complementos']?.length) {
-          groups['Guarnições e Saladas'].push(...groups['Adicionais / Complementos']);
+          const kept = groups['Adicionais / Complementos'].filter(x => !isHiddenProteinAddon(x));
+          groups['Guarnições e Saladas'].push(...kept);
           groups['Adicionais / Complementos'] = [];
         }
       }
@@ -6048,9 +6070,10 @@
       const extraPrice = (prod.extraProteinPrice !== null && prod.extraProteinPrice !== undefined && prod.extraProteinPrice !== '' && Number.isFinite(Number(prod.extraProteinPrice))) ? Number(prod.extraProteinPrice) : 5;
 const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || hasAdicionaisCat) ? ['Adicionais', 'Adicionais / Complementos'] : [], ['Acompanhamentos', ...(isSnackSegment() ? [] : ['Guarnições e Saladas']), 'Coberturas', 'Bebidas']);
 
-      if (!isSnackSegment()) {
+      if (!isSnackSegment() && isRestaurantWithProteinSelector(prod)) {
         const sideCatalog = state.products.filter(p => {
-          if (!isProductActiveForMenu(p) || isProductSoldOut(p)) return false;
+          if (!isProductActiveForMenu(p) || p.showInMenu === false || isProductSoldOut(p)) return false;
+          if (isMeatOrProteinCategory(p?.category)) return false;
           const catNorm = normCatKey(p?.category || '');
           return catNorm.includes('guarnic') || catNorm.includes('salada');
         });
@@ -6074,7 +6097,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       }
       const hasAnyGroupItems = groupOrder.some(g => Array.isArray(groups[g]) && groups[g].length > 0 && !shouldHideSideCategoryInModal(g, prod));
       document.getElementById('pm-options-area').innerHTML = (addons.length || hasAnyGroupItems) ? groupOrder
-        .filter(g => groups[g].length > 0 && (g === 'Guarnições e Saladas' ? (!isSnackSegment()) : !shouldHideSideCategoryInModal(g, prod)))
+        .filter(g => groups[g].length > 0 && (g === 'Guarnições e Saladas' ? (isRestaurantWithProteinSelector(prod) && !isSnackSegment()) : !shouldHideSideCategoryInModal(g, prod)))
         .map(g => {
           if (g === 'Proteínas') {
             return `
@@ -9491,6 +9514,27 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
             url.searchParams.set('loja', 'doce-e-lya');
           }
           window.history.replaceState({}, '', url.toString());
+        }
+      } catch (e) {}
+    })();
+
+    
+    (function enforceLockedStorePath() {
+      try {
+        const lockedSlug = (typeof LOCKED_STORE_SLUG !== 'undefined' && LOCKED_STORE_SLUG) ? LOCKED_STORE_SLUG : 'doce-e-lya';
+        const expectedPrefix = `/SMARTFOOD/lojas/${lockedSlug}/`;
+        const loc = window.location;
+        if (loc.protocol === 'http:' || loc.protocol === 'https:') {
+          const path = loc.pathname || '';
+          if (path.includes('/SMARTFOOD/lojas/') && !path.startsWith(expectedPrefix)) {
+            const suffix = path.replace(/^.*\/SMARTFOOD\/lojas\/[^/]+\/?/, '');
+            const target = new URL(loc.href);
+            target.pathname = expectedPrefix + suffix;
+            if (!target.searchParams.has('loja') || target.searchParams.get('loja') !== lockedSlug) {
+              target.searchParams.set('loja', lockedSlug);
+            }
+            loc.replace(target.toString());
+          }
         }
       } catch (e) {}
     })();
