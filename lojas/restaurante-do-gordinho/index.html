@@ -6994,8 +6994,28 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         const addonsLine = Array.isArray(i.addons) && i.addons.length
           ? `\n   + ${i.addons.map(a => a.name).join(', ')}`
           : '';
+        const comboRaw = i.comboItems || i.combo_items || i.comboSelection || i.combo || i.selectedCombo || i.items || i.components || i.produtos || null;
+        let comboList = [];
+        if (Array.isArray(comboRaw)) {
+          comboList = comboRaw.map(c => {
+            if (typeof c === 'string') return c.trim();
+            if (c && typeof c === 'object') {
+              const cName = c.name || c.title || c.label || c.nome || '';
+              const cQty = c.qty || c.quantidade || 1;
+              return cName ? (cQty > 1 ? `${cQty}x ${cName}` : cName) : '';
+            }
+            return '';
+          }).filter(Boolean);
+        } else if (comboRaw && typeof comboRaw === 'object') {
+          comboList = Object.values(comboRaw).map(c => typeof c === 'string' ? c.trim() : (c?.name || c?.nome || '')).filter(Boolean);
+        } else if (typeof comboRaw === 'string' && comboRaw.trim()) {
+          comboList = [comboRaw.trim()];
+        }
+        const comboLine = comboList.length
+          ? `\n   Combo: ${comboList.join(', ')}`
+          : '';
         const obsLine = i.obs ? `\n   Obs: ${i.obs}` : '';
-        return `• ${i.qty}x ${i.name} (${formatBRL(i.unitPrice * i.qty)})${addonsLine}${obsLine}`;
+        return `• ${i.qty}x ${i.name} (${formatBRL(i.unitPrice * i.qty)})${addonsLine}${comboLine}${obsLine}`;
       }).join('\n');
       const endTxt = isPickup ? 'Retirada no Balcão' : `${ord.endereco.rua}, nº ${ord.endereco.numero}${ord.endereco.complemento ? ' - ' + ord.endereco.complemento : ''} - ${ord.endereco.bairro}${ord.endereco.referencia ? ' (Ref: ' + ord.endereco.referencia + ')' : ''}`;
       const descLine = discount > 0 ? `\n*Desconto (${ord.couponCode}):* -${formatBRL(discount)}` : '';
