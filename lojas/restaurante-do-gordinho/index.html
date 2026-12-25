@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b14' stroke='%238b5cf6' stroke-width='4'/%3E%3Ctext x='32' y='40' text-anchor='middle' fill='%23fff' font-family='Arial' font-weight='900' font-size='22'%3ESF%3C/text%3E%3C/svg%3E" />
-  <title>Doce &amp; Lya — SmartFood</title>
+  <title>Restaurante do Gordinho • SmartFood</title>
   <style>
     /* ==========================================================================
        1. VARIÁVEIS DE TEMA (ESCURO PREMIUM & CLARO SUAVE)
@@ -1085,6 +1085,17 @@
   
 #cart-items-list .hidden { display: none !important; }
 </style>
+
+    <style id="sf-hide-floating-panel-btn">
+      .floating-panel-btn,
+      .fab-panel,
+      [data-fab-panel],
+      button[onclick*="openMerchantPanel"][style*="fixed"],
+      a[href*="#painel"][style*="fixed"] {
+        display: none !important;
+      }
+    </style>
+
 </head>
 <body>
 
@@ -1126,13 +1137,14 @@
         </div>
         <button type="button" class="btn btn-primary btn-block" id="login-submit-btn" onclick="handleMerchantLogin()">Entrar no Painel</button>
         <button type="button" style="width:100%;margin-top:10px;font-size:12px;color:var(--primary);font-weight:700;" onclick="handleForgotPassword()">Esqueci minha senha</button>
+          <button type="button" style="width:100%;margin-top:8px;font-size:12px;color:var(--text-muted);font-weight:700;" onclick="clearForeignSessionAndReload()">Sair e limpar sessão</button>
       </div>
 
       <!-- Formulário Cadastrar Nova Loja -->
       <div id="auth-form-register" class="hidden">
         <div class="form-group">
           <label class="form-label" for="reg-store">Nome da Loja</label>
-          <input type="text" id="reg-store" placeholder="Ex: Doce & Lya" />
+          <input type="text" id="reg-store" placeholder="Ex: Restaurante do Gordinho" />
         </div>
         <div class="form-group">
           <label class="form-label" for="reg-email">E-mail</label>
@@ -3420,7 +3432,7 @@
     }
 
     /* 5. FIREBASE V11.0.2 DINÂMICO + ROTEAMENTO POR URL */
-    const LOCKED_STORE_SLUG = 'doce-e-lya';
+    const LOCKED_STORE_SLUG = 'restaurante-do-gordinho';
     window.__SF_LOCKED_STORE_SLUG__ = LOCKED_STORE_SLUG;
     function getUrlLojaParam() {
       return LOCKED_STORE_SLUG;
@@ -3485,6 +3497,7 @@
           fb.onAuthStateChanged(fbAuth, async (user) => {
             state.currentUser = user || null;
             if (user && appScreen !== 'client') {
+              if (!fbDb) return;
               const allowed = await enforceLockedStoreAccount(user);
               if (!allowed) return;
               await subscribeToStore(user.uid);
@@ -3801,7 +3814,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           const savedSlug = String(parsed?.store?.slug || '').toLowerCase();
-          if (savedSlug && savedSlug !== 'doce-e-lya') {
+          if (savedSlug && savedSlug !== 'restaurante-do-gordinho') {
             safeStorage.removeItem('smartfood_local_backup_v1');
           }
         }
@@ -3809,7 +3822,7 @@
       try {
         ['smartfood_merchant_slug', 'smartfood_client_locked_slug'].forEach(k => {
           const v = String(safeStorage.getItem(k) || '').toLowerCase();
-          if (v && v !== 'doce-e-lya') safeStorage.removeItem(k);
+          if (v && v !== 'restaurante-do-gordinho') safeStorage.removeItem(k);
         });
       } catch {}
     }
@@ -3877,7 +3890,11 @@
     }
 
     
-    const LOCKED_STORE_UID = 'f8IEFkLyiOO9VUMcT63ejMVZtC32';
+    
+    const KNOWN_STORE_UID_SLUGS = { 'qinq1ovIMOngimy2gxLFMyNgOt63': 'restaurante-do-gordinho' };
+    window.__SF_KNOWN_STORE_UID_SLUGS__ = KNOWN_STORE_UID_SLUGS;
+
+    const LOCKED_STORE_UID = 'qinq1ovIMOngimy2gxLFMyNgOt63';
     window.__SF_LOCKED_STORE_UID__ = LOCKED_STORE_UID;
     async function forceSignOutForeignAccount() {
       try {
@@ -3904,19 +3921,24 @@
     }
 
     async function resolveStoreSlugForUser(user) {
-      const fallbackLocked = (typeof LOCKED_STORE_SLUG !== 'undefined' && LOCKED_STORE_SLUG) ? LOCKED_STORE_SLUG : 'doce-e-lya';
-      if (!user || !user.uid) return { slug: fallbackLocked, source: 'fallback', permissionDenied: false };
+      const fallbackLocked = (typeof LOCKED_STORE_SLUG !== 'undefined' && LOCKED_STORE_SLUG) ? LOCKED_STORE_SLUG : 'restaurante-do-gordinho';
+      if (!user || !user.uid) return { slug: fallbackLocked, source: 'fallback', permissionDenied: false, uid: '' };
+      if (typeof KNOWN_STORE_UID_SLUGS !== 'undefined' && KNOWN_STORE_UID_SLUGS[user.uid]) {
+        return { slug: KNOWN_STORE_UID_SLUGS[user.uid], source: 'map', permissionDenied: false, uid: user.uid };
+      }
       let permissionDenied = false;
+      const diag = [];
       try {
         if (fb && fbDb && typeof fb.getDoc === 'function' && typeof fb.doc === 'function') {
           try {
             const lojaSnap = await fb.getDoc(fb.doc(fbDb, 'lojas', user.uid));
             if (lojaSnap && lojaSnap.exists()) {
               const data = lojaSnap.data() || {};
-              const s = slugify(data.slug || data.store?.slug || data.name || '');
-              if (s) return { slug: s, source: 'lojas', permissionDenied: false };
+              const s = slugify(data.slug || data.storeSlug || data.lojaSlug || data.store?.slug || data.name || '');
+              if (s) return { slug: s, source: 'lojas', permissionDenied: false, uid: user.uid };
             }
           } catch (e) {
+            diag.push('lojas:' + (e?.code || e?.message || 'err'));
             if (String(e?.code || '').includes('permission')) permissionDenied = true;
           }
           try {
@@ -3924,27 +3946,34 @@
             if (userSnap && userSnap.exists()) {
               const ud = userSnap.data() || {};
               const s = slugify(ud.storeSlug || ud.slug || ud.lojaSlug || '');
-              if (s) return { slug: s, source: 'users', permissionDenied: false };
+              if (s) return { slug: s, source: 'users', permissionDenied: false, uid: user.uid };
             }
           } catch (e) {
+            diag.push('users:' + (e?.code || e?.message || 'err'));
             if (String(e?.code || '').includes('permission')) permissionDenied = true;
           }
           if (typeof fb.collection === 'function' && typeof fb.query === 'function' && typeof fb.where === 'function' && typeof fb.getDocs === 'function') {
-            try {
-              const q = fb.query(fb.collection(fbDb, 'slugs'), fb.where('uid', '==', user.uid));
-              const qs = await fb.getDocs(q);
-              if (qs && !qs.empty) {
-                const d = qs.docs[0].data() || {};
-                const s = slugify(d.slug || qs.docs[0].id || '');
-                if (s) return { slug: s, source: 'slugs', permissionDenied: false };
+            for (const field of ['uid', 'ownerUid', 'userId']) {
+              try {
+                const q = fb.query(fb.collection(fbDb, 'slugs'), fb.where(field, '==', user.uid));
+                const qs = await fb.getDocs(q);
+                if (qs && !qs.empty) {
+                  const d = qs.docs[0].data() || {};
+                  const s = slugify(d.slug || qs.docs[0].id || '');
+                  if (s) return { slug: s, source: 'slugs.' + field, permissionDenied: false, uid: user.uid };
+                }
+              } catch (e) {
+                diag.push('slugs.' + field + ':' + (e?.code || e?.message || 'err'));
+                if (String(e?.code || '').includes('permission')) permissionDenied = true;
               }
-            } catch (e) {
-              if (String(e?.code || '').includes('permission')) permissionDenied = true;
             }
           }
         }
-      } catch {}
-      return { slug: '', source: 'none', permissionDenied };
+      } catch (e) {
+        diag.push('outer:' + (e?.code || e?.message || 'err'));
+      }
+      window.__SF_LAST_SLUG_DIAG__ = { uid: user.uid, permissionDenied, diag };
+      return { slug: '', source: 'none', permissionDenied, uid: user.uid, diag };
     }
 
     function buildStorePanelUrl(slug) {
@@ -3966,13 +3995,17 @@
       if (!user || !user.uid) return false;
       if (typeof LOCKED_STORE_UID !== 'undefined' && user.uid === LOCKED_STORE_UID) return false;
       const res = await resolveStoreSlugForUser(user);
-      if (res.slug) {
+      if (res.slug && res.slug !== 'restaurante-do-gordinho') {
         const targetUrl = buildStorePanelUrl(res.slug);
         try {
           safeStorage.setItem('smartfood_merchant_slug', res.slug);
           safeStorage.setItem('smartfood_panel_mode', '1');
         } catch {}
         if (targetUrl && window.location.href !== targetUrl) {
+          const rKey = 'sf_uid_redirect_guard_' + String(user.uid);
+          const rLast = Number(sessionStorage.getItem(rKey) || '0');
+          if (Date.now() - rLast < 8000) return false;
+          sessionStorage.setItem(rKey, String(Date.now()));
           window.location.replace(targetUrl);
           return true;
         }
@@ -3991,6 +4024,10 @@
           safeStorage.setItem('smartfood_panel_mode', '1');
         } catch {}
         if (targetUrl && window.location.href !== targetUrl) {
+          const rKey = 'sf_uid_redirect_guard_' + String(user.uid);
+          const rLast = Number(sessionStorage.getItem(rKey) || '0');
+          if (Date.now() - rLast < 8000) return false;
+          sessionStorage.setItem(rKey, String(Date.now()));
           window.location.replace(targetUrl);
           return false;
         }
@@ -4008,8 +4045,8 @@
       if (typeof showAuthError === 'function') {
         showAuthError(
           res.permissionDenied
-            ? 'Bloqueado: as regras do Firestore impediram ler a loja deste e-mail (UID diferente de Doce & Lya). Acesse o painel da sua loja ou ajuste as Firestore Rules.'
-            : 'Esta conta não pertence à Doce & Lya e não foi possível localizar a pasta da loja no Firebase.'
+            ? `Bloqueado (permissão Firestore) para UID ${res.uid}. Verifique as regras de leitura de lojas/slugs.`
+            : `Esta conta (UID: ${res.uid || 'n/d'}) não pertence à Restaurante do Gordinho. Use o botão "Sair e limpar sessão" ou abra a pasta da loja.`
         );
       }
       return false;
@@ -9676,7 +9713,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         const keys = ['smartfood_client_locked_slug', 'smartfood_last_slug', 'smartfood_store_slug'];
         keys.forEach((k) => {
           const v = safeStorage.getItem(k);
-          if (v && v.includes('doces')) safeStorage.setItem(k, 'doce-e-lya');
+          if (v && v.includes('doces')) safeStorage.setItem(k, 'restaurante-do-gordinho');
         });
         const h = (window.location.hash || '').toLowerCase();
         const q = new URLSearchParams(window.location.search);
@@ -9693,7 +9730,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
             url.searchParams.delete('loja');
             url.hash = '#painel';
           } else {
-            url.searchParams.set('loja', 'doce-e-lya');
+            url.searchParams.set('loja', 'restaurante-do-gordinho');
           }
           window.history.replaceState({}, '', url.toString());
         }
@@ -9703,19 +9740,23 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     
     (function enforceLockedStorePath() {
       try {
-        const lockedSlug = (typeof LOCKED_STORE_SLUG !== 'undefined' && LOCKED_STORE_SLUG) ? LOCKED_STORE_SLUG : 'doce-e-lya';
+        const lockedSlug = (typeof LOCKED_STORE_SLUG !== 'undefined' && LOCKED_STORE_SLUG) ? LOCKED_STORE_SLUG : 'restaurante-do-gordinho';
         const expectedPrefix = `/SMARTFOOD/lojas/${lockedSlug}/`;
         const loc = window.location;
         if (loc.protocol === 'http:' || loc.protocol === 'https:') {
           const path = loc.pathname || '';
           if (path.includes('/SMARTFOOD/lojas/') && !path.startsWith(expectedPrefix)) {
+            const guardKey = 'sf_path_redirect_guard_' + lockedSlug;
+            const lastTs = Number(sessionStorage.getItem(guardKey) || '0');
+            if (Date.now() - lastTs < 8000) return;
+            sessionStorage.setItem(guardKey, String(Date.now()));
             const suffix = path.replace(/^.*\/SMARTFOOD\/lojas\/[^/]+\/?/, '');
             const target = new URL(loc.href);
             target.pathname = expectedPrefix + suffix;
-            if (!target.searchParams.has('loja') || target.searchParams.get('loja') !== lockedSlug) {
-              target.searchParams.set('loja', lockedSlug);
+            target.searchParams.delete('loja');
+            if (target.toString() !== loc.href) {
+              loc.replace(target.toString());
             }
-            loc.replace(target.toString());
           }
         }
       } catch (e) {}
@@ -9730,6 +9771,23 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     });
 
   
+    
+    (function clearRedirectGuardWhenStable() {
+      try {
+        window.addEventListener('load', () => {
+          setTimeout(() => {
+            try {
+              Object.keys(sessionStorage).forEach(k => {
+                if (k.startsWith('sf_path_redirect_guard_') || k.startsWith('sf_uid_redirect_guard_')) {
+                  sessionStorage.removeItem(k);
+                }
+              });
+            } catch {}
+          }, 2500);
+        });
+      } catch {}
+    })();
+
     window.handleMerchantLogin = handleMerchantLogin;
 
     window.restoreBackupJson = async function restoreBackupJson(ev) {
@@ -9904,5 +9962,61 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     })();
 
 </script>
+
+<script>
+    async function clearForeignSessionAndReload() {
+      try { if (typeof forceSignOutForeignAccount === 'function') await forceSignOutForeignAccount(); } catch {}
+      try {
+        if (typeof safeStorage !== 'undefined' && safeStorage) {
+          safeStorage.removeItem('smartfood_merchant_slug');
+          safeStorage.removeItem('smartfood_panel_mode');
+          safeStorage.removeItem('smartfood_client_locked_slug');
+          safeStorage.removeItem('smartfood_local_backup_v1');
+        }
+      } catch {}
+      try {
+        ['smartfood_merchant_slug','smartfood_panel_mode','smartfood_client_locked_slug','smartfood_local_backup_v1'].forEach(k => localStorage.removeItem(k));
+      } catch {}
+      try { if (typeof clearStoreSessionTraces === 'function') clearStoreSessionTraces(true); } catch {}
+      try {
+        Object.keys(sessionStorage).forEach(k => {
+          if (k.startsWith('sf_path_redirect_guard_') || k.startsWith('sf_uid_redirect_guard_')) {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch {}
+      window.location.reload();
+    }
+    window.clearForeignSessionAndReload = clearForeignSessionAndReload;
+</script>
+
+    <script id="sf-hide-painel-fab-js">
+      (function hideFloatingPainelButton() {
+        function run() {
+          const isPanelHash = (window.location.hash || '').toLowerCase().includes('painel');
+          const nodes = document.querySelectorAll('button, a, div');
+          nodes.forEach(el => {
+            if (el.closest('#auth-screen') || el.closest('#merchant-panel') || el.closest('nav')) return;
+            const txt = (el.textContent || '').trim();
+            if (txt !== 'Painel') return;
+            const cs = window.getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            const looksFloating = cs.position === 'fixed' || (rect.width <= 140 && rect.height <= 80 && rect.bottom > window.innerHeight - 120 && rect.right > window.innerWidth - 180);
+            if (looksFloating && !isPanelHash) {
+              el.style.setProperty('display', 'none', 'important');
+            }
+          });
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', () => setTimeout(run, 100));
+        } else {
+          setTimeout(run, 100);
+        }
+        window.addEventListener('hashchange', () => setTimeout(run, 100));
+        const obs = new MutationObserver(() => run());
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+      })();
+    </script>
+
 </body>
 </html>
