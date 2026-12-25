@@ -9127,6 +9127,43 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootstrap);
     else bootstrap();
   
+    
+    function wantsMerchantPanel() {
+      const h = (window.location.hash || '').toLowerCase();
+      const q = new URLSearchParams(window.location.search);
+      return h.includes('painel') || h.includes('admin') || h.includes('lojista') ||
+             q.get('painel') === '1' || q.get('admin') === '1' || q.get('lojista') === '1';
+    }
+    function openMerchantPortal() {
+      if (typeof state !== 'undefined' && state && state.merchantLoggedIn) {
+        setActiveScreen('merchant');
+      } else {
+        setActiveScreen('auth');
+      }
+    }
+    window.openMerchantPortal = openMerchantPortal;
+    window.addEventListener('hashchange', () => {
+      if (wantsMerchantPanel()) openMerchantPortal();
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+      if (wantsMerchantPanel()) {
+        setTimeout(openMerchantPortal, 50);
+      }
+      if (!document.getElementById('sf-merchant-shortcut')) {
+        const btn = document.createElement('button');
+        btn.id = 'sf-merchant-shortcut';
+        btn.type = 'button';
+        btn.textContent = 'Painel';
+        btn.title = 'Acessar painel do lojista';
+        btn.setAttribute('aria-label', 'Acessar painel do lojista');
+        btn.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9990;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,26,.82);color:#fff;font-size:11px;font-weight:700;letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px);opacity:.78;';
+        btn.addEventListener('mouseenter', () => { btn.style.opacity = '1'; });
+        btn.addEventListener('mouseleave', () => { btn.style.opacity = '.78'; });
+        btn.addEventListener('click', openMerchantPortal);
+        document.body.appendChild(btn);
+      }
+    });
+
     window.addEventListener('beforeunload', (e) => {
       if (Object.values(__dirtyStoreEntities).some(Boolean)) {
         saveLocalBackup();
