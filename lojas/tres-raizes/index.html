@@ -4224,9 +4224,11 @@
         const isMain = cat.toLowerCase() === 'pratos principais';
         const price = Number(p.promoPrice || p.price || 0);
         if (isMain && price <= 0) return false;
+        if ((catNorm === 'guarnicoes e saladas' || catNorm === 'guarnicoes e salada') && p.showInMenu === false) {
+          return false;
+        }
         if ((catNorm === 'guarnicoes e saladas' || catNorm === 'guarnicoes e salada') && price <= 0 && !p.isStandaloneSide) {
-          const acompVisible = isCategoryVisibleInMenu('Acompanhamentos');
-          if (!acompVisible) return false;
+          return false;
         }
         return true;
       });
@@ -6295,7 +6297,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
 
       if (!isSnackSegment() && isRestaurantWithProteinSelector(prod)) {
         const sideCatalog = state.products.filter(p => {
-          if (!isProductActiveForMenu(p) || p.showInMenu === false || isProductSoldOut(p)) return false;
+          if (!isProductActiveForMenu(p) || isProductSoldOut(p)) return false;
           if (isMeatOrProteinCategory(p?.category)) return false;
           const catNorm = normCatKey(p?.category || '');
           return catNorm.includes('guarnic') || catNorm.includes('salada');
