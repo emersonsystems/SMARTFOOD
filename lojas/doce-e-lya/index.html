@@ -4108,6 +4108,35 @@
       showToast(checked ? 'WhatsApp automático ativado.' : 'WhatsApp automático desativado.', 'info');
     }
 
+    
+    function hydrateComboOrderItems(items) {
+      if (!Array.isArray(items) || !Array.isArray(state?.products)) return items || [];
+      return items.map(it => {
+        if (!it) return it;
+        const prod = state.products.find(p => p.id === it.productId || p.name === it.name);
+        const catItems = Array.isArray(prod?.comboCatalogItems) ? prod.comboCatalogItems : [];
+        const existingInc = Array.isArray(it.comboIncludedItems) ? it.comboIncludedItems : [];
+        const merged = existingInc.length ? existingInc : catItems;
+        if (!merged.length) return it;
+        const mult = Math.max(1, Number(it.qty || 1));
+        return {
+          ...it,
+          comboIncludedItems: merged.map(ci => ({
+            productId: ci.productId || ci.id || '',
+            name: ci.name,
+            qty: Math.max(1, Number(ci.qty || 1)) * mult,
+            unitPrice: 0,
+            includedInCombo: true
+          }))
+        };
+      });
+    }
+    const __origBuildReceiptHtml = buildReceiptHtml;
+    buildReceiptHtml = function(ord) {
+      const safeOrd = { ...(ord || {}), items: hydrateComboOrderItems(ord?.items || []) };
+      return __origBuildReceiptHtml(safeOrd);
+    };
+
     function renderMerchantOrders() {
       state.orders = deduplicateOrders(state.orders);
       updateOrderSeqBadge();
@@ -4126,6 +4155,9 @@
         }).join('');
       }
 
+      if (Array.isArray(state?.orders)) {
+        state.orders.forEach(o => { if (o && Array.isArray(o.items)) o.items = hydrateComboOrderItems(o.items); });
+      }
       const list = document.getElementById('merchant-orders-list');
       if (!list) return;
       const filtered = state.orders.filter(o => o.status === state.merchantFilter);
@@ -4156,7 +4188,13 @@
                 ${addr}
               </div>
               <div style="border-top:1px dashed var(--border);border-bottom:1px dashed var(--border);padding:8px 0;font-size:12px;">
-                ${(ord.items || []).map(i => `<div><strong>${i.qty}x ${i.name}</strong> (${formatBRL((i.unitPrice || 0) * (i.qty || 1))})</div>`).join('')}
+                ${(ord.items || []).map(i => {
+  const inc = Array.isArray(i.comboIncludedItems) ? i.comboIncludedItems : [];
+  const incHtml = inc.length
+    ? inc.map(ci => `<div style="padding-left:12px;font-size:11px;opacity:.85;">↳ ${ci.qty}x ${ci.name} (R$ 0,00)</div>`).join('')
+    : '';
+  return `<div><strong>${i.qty}x ${i.name}</strong> (${formatBRL((i.unitPrice || 0) * (i.qty || 1))})${incHtml}</div>`;
+}).join('')}
               </div>
               <div class="flex-between" style="margin-top:8px;font-size:13px;">
                 <span>${ord.paymentMethod || 'Pix'}${ord.troco ? ' • Troco: ' + ord.troco : ''}</span>
@@ -4274,7 +4312,8 @@
           <p style="font-weight:bold;margin-bottom:4px;">ITENS:</p>
           ${(ord.items || []).map(i => `
             <div style="margin-bottom:4px;">
-              <div class="r-row"><strong>${i.qty}x ${i.name}</strong><strong>${formatBRL(i.unitPrice * i.qty)}</strong></div>
+              <div class="r-row"><strong>${i.qty}x ${i.name}</strong><strong>${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong></div>
+              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="padding-left:8px;font-size:10px;"><span>↳ ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
               ${i.addons?.length ? `<p style="padding-left:6px;font-size:10px;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
               ${i.obs ? `<p style="padding-left:6px;font-size:10px;">Obs: ${i.obs}</p>` : ''}
             </div>
@@ -4754,6 +4793,7 @@
           prod.type = _c.type;
           prod.comboItems = _c.comboItems;
           prod.comboAllowAddons = _c.comboAllowAddons;
+          prod.comboCatalogItems = isCombo ? currentComboCatalogItems.map(x => ({ ...x, unitPrice: 0, includedInCombo: true })) : [];
         }
       } catch (e) {}
 
@@ -5550,10 +5590,21 @@
           <span>Este produto é um Combo (inclui itens fixos/selecionáveis)</span>
         </label>
         <div id="pe-combo-fields" style="display:none;margin-top:10px;">
+          <div style="margin-bottom:10px;padding:10px;border:1px dashed rgba(255,255,255,.2);border-radius:8px;">
+            <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">
+              Adicionar item do cardápio ao combo (valor R$ 0,00 — não soma no total)
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="pe-combo-catalog-select" style="flex:1;min-width:180px;border-radius:8px;padding:7px;"></select>
+              <input type="number" id="pe-combo-catalog-qty" min="1" value="1" style="width:74px;border-radius:8px;padding:7px;" title="Quantidade" />
+              <button type="button" class="btn btn-secondary" onclick="addCatalogItemToComboEditor()">+ Incluir</button>
+            </div>
+            <div id="pe-combo-catalog-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+          </div>
           <label for="pe-combo-items" style="display:block;font-size:12px;opacity:.85;margin-bottom:4px;">
             Itens do combo (1 por linha, ex: <code>1x X-Burger</code>, <code>1x Batata Média</code>, <code>1x Refri Lata</code>)
           </label>
-          <textarea id="pe-combo-items" rows="4" style="width:100%;box-sizing:border-box;border-radius:8px;padding:8px;" placeholder="1x Marmitex P&#10;1x Suco Natural 300ml"></textarea>
+          <textarea id="pe-combo-items" rows="3" style="width:100%;box-sizing:border-box;border-radius:8px;padding:8px;" placeholder="1x Marmitex P&#10;1x Suco Natural 300ml"></textarea>
           <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;cursor:pointer;">
             <input type="checkbox" id="pe-combo-allow-addons" checked />
             <span>Permitir adicionais/proteínas no modal do combo</span>
@@ -5566,6 +5617,50 @@
       const syncVis = () => { fields.style.display = cb.checked ? 'block' : 'none'; };
       cb.addEventListener('change', syncVis);
     }
+    
+    let currentComboCatalogItems = [];
+    function refreshComboCatalogSelect() {
+      const sel = document.getElementById('pe-combo-catalog-select');
+      if (!sel) return;
+      const curId = document.getElementById('pe-id')?.value || '';
+      const prods = (typeof state !== 'undefined' && Array.isArray(state.products))
+        ? state.products.filter(p => p && p.id !== curId && !isComboProduct(p))
+        : [];
+      sel.innerHTML = prods.length
+        ? prods.map(p => `<option value="${p.id}">${p.name} (${p.category || 'Item'})</option>`).join('')
+        : '<option value="">Nenhum item disponível no cardápio</option>';
+    }
+    function renderComboCatalogChips() {
+      const host = document.getElementById('pe-combo-catalog-chips');
+      if (!host) return;
+      if (!currentComboCatalogItems.length) {
+        host.innerHTML = '<span style="font-size:11px;opacity:.7;">Nenhum item do cardápio vinculado ainda.</span>';
+        return;
+      }
+      host.innerHTML = currentComboCatalogItems.map((it, idx) => `
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:rgba(124,92,255,.18);border:1px solid rgba(124,92,255,.35);font-size:12px;">
+          ${it.qty}x ${it.name} <strong style="opacity:.8;">(R$ 0,00)</strong>
+          <button type="button" onclick="removeComboCatalogItem(${idx})" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:700;">×</button>
+        </span>
+      `).join('');
+    }
+    function addCatalogItemToComboEditor() {
+      const sel = document.getElementById('pe-combo-catalog-select');
+      const qtyEl = document.getElementById('pe-combo-catalog-qty');
+      if (!sel || !sel.value) return;
+      const prod = (state.products || []).find(p => p.id === sel.value);
+      if (!prod) return;
+      const qty = Math.max(1, parseInt(qtyEl?.value || '1', 10) || 1);
+      const existing = currentComboCatalogItems.find(x => x.productId === prod.id);
+      if (existing) existing.qty += qty;
+      else currentComboCatalogItems.push({ productId: prod.id, name: prod.name, qty, unitPrice: 0, includedInCombo: true });
+      renderComboCatalogChips();
+    }
+    function removeComboCatalogItem(idx) {
+      currentComboCatalogItems.splice(idx, 1);
+      renderComboCatalogChips();
+    }
+
     function populateComboEditor(prod) {
       ensureComboEditorUI();
       const cb = document.getElementById('pe-is-combo');
@@ -5579,6 +5674,11 @@
       ta.value = items.map(it => `${it.qty}x ${it.name}`).join('\n');
       if (allowAdd) allowAdd.checked = prod?.comboAllowAddons !== false;
       if (fields) fields.style.display = isCombo ? 'block' : 'none';
+      currentComboCatalogItems = Array.isArray(prod?.comboCatalogItems)
+        ? prod.comboCatalogItems.map(x => ({ ...x, unitPrice: 0, includedInCombo: true }))
+        : [];
+      refreshComboCatalogSelect();
+      renderComboCatalogChips();
     }
     function collectComboPayloadFromEditor(basePayload = {}) {
       ensureComboEditorUI();
