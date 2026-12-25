@@ -1085,6 +1085,17 @@
   
 #cart-items-list .hidden { display: none !important; }
 </style>
+
+    <style id="sf-hide-floating-panel-btn">
+      .floating-panel-btn,
+      .fab-panel,
+      [data-fab-panel],
+      button[onclick*="openMerchantPanel"][style*="fixed"],
+      a[href*="#painel"][style*="fixed"] {
+        display: none !important;
+      }
+    </style>
+
 </head>
 <body>
 
@@ -9981,5 +9992,34 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     }
     window.clearForeignSessionAndReload = clearForeignSessionAndReload;
 </script>
+
+    <script id="sf-hide-painel-fab-js">
+      (function hideFloatingPainelButton() {
+        function run() {
+          const isPanelHash = (window.location.hash || '').toLowerCase().includes('painel');
+          const nodes = document.querySelectorAll('button, a, div');
+          nodes.forEach(el => {
+            if (el.closest('#auth-screen') || el.closest('#merchant-panel') || el.closest('nav')) return;
+            const txt = (el.textContent || '').trim();
+            if (txt !== 'Painel') return;
+            const cs = window.getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            const looksFloating = cs.position === 'fixed' || (rect.width <= 140 && rect.height <= 80 && rect.bottom > window.innerHeight - 120 && rect.right > window.innerWidth - 180);
+            if (looksFloating && !isPanelHash) {
+              el.style.setProperty('display', 'none', 'important');
+            }
+          });
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', () => setTimeout(run, 100));
+        } else {
+          setTimeout(run, 100);
+        }
+        window.addEventListener('hashchange', () => setTimeout(run, 100));
+        const obs = new MutationObserver(() => run());
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+      })();
+    </script>
+
 </body>
 </html>
