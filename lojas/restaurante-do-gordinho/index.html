@@ -3485,6 +3485,8 @@
           fb.onAuthStateChanged(fbAuth, async (user) => {
             state.currentUser = user || null;
             if (user && appScreen !== 'client') {
+              const allowed = await enforceLockedStoreAccount(user);
+              if (!allowed) return;
               await subscribeToStore(user.uid);
               await ensureStoreSlug(user.uid, safeStorage.getItem('smartfood_merchant_slug') || state.store.slug || state.store.name);
               openMerchantPanel();
@@ -3558,6 +3560,7 @@
       if (unsubProducts) unsubProducts();
       if (unsubOrders) unsubOrders();
 
+      if (state.currentUser && state.currentUser.uid && lojaId !== state.currentUser.uid && lojaId !== LOCKED_STORE_UID) return;
       const isDifferentStore = state.activeLojaId && state.activeLojaId !== lojaId;
       state.activeLojaId = lojaId;
       // Zera caches sujos de categoria/visibilidade ao trocar de loja
@@ -3845,6 +3848,32 @@
       b.classList.remove('hidden');
     }
 
+    
+    const LOCKED_STORE_UID = 'f8IEFkLyiOO9VUMcT63ejMVZtC32';
+    async function enforceLockedStoreAccount(user) {
+      if (!user || !user.uid) return true;
+      if (user.uid === LOCKED_STORE_UID) return true;
+      try {
+        if (fb && fbAuth && typeof fb.signOut === 'function') {
+          await fb.signOut(fbAuth);
+        }
+      } catch {}
+      try {
+        safeStorage.removeItem('smartfood_merchant_slug');
+        safeStorage.removeItem('smartfood_panel_mode');
+      } catch {}
+      if (typeof clearStoreSessionTraces === 'function') clearStoreSessionTraces(false);
+      state.activeLojaId = null;
+      state.currentUser = null;
+      setActiveScreen('auth');
+      if (typeof showAuthError === 'function') {
+        showAuthError('Esta conta pertence a outra loja. Acesse o painel da sua loja em /lojas/<slug>/#painel.');
+      } else if (typeof showToast === 'function') {
+        showToast('Conta de outra loja bloqueada nesta pasta.', 'error');
+      }
+      return false;
+    }
+
     async function handleMerchantLogin() {
       const email = (document.getElementById('login-email')?.value || '').trim();
       const pass = document.getElementById('login-pass')?.value || '';
@@ -3854,6 +3883,8 @@
       if (btn) btn.disabled = true;
       try {
         const cred = await fb.signInWithEmailAndPassword(fbAuth, email, pass);
+        const allowed = await enforceLockedStoreAccount(cred.user);
+        if (!allowed) return;
         state.currentUser = cred.user;
         await subscribeToStore(cred.user.uid);
         await ensureStoreSlug(cred.user.uid, state.store.slug || state.store.name);
