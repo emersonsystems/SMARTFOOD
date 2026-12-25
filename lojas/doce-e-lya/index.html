@@ -9169,6 +9169,22 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       if (wantsMerchantPanel()) setTimeout(openMerchantPortal, 80);
     }
 
+    
+    (function enforceCleanDoceSlug() {
+      try {
+        const keys = ['smartfood_client_locked_slug', 'smartfood_last_slug', 'smartfood_store_slug'];
+        keys.forEach((k) => {
+          const v = safeStorage.getItem(k);
+          if (v && v.includes('doces')) safeStorage.setItem(k, 'doce-e-lya');
+        });
+        if (window.location.search && window.location.search.includes('loja=doces-e-lya')) {
+          const url = new URL(window.location.href);
+          url.searchParams.set('loja', 'doce-e-lya');
+          window.history.replaceState({}, '', url.toString());
+        }
+      } catch (e) {}
+    })();
+
     window.addEventListener('beforeunload', (e) => {
       if (Object.values(__dirtyStoreEntities).some(Boolean)) {
         saveLocalBackup();
