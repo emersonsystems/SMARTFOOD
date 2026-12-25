@@ -3560,7 +3560,12 @@
       if (unsubProducts) unsubProducts();
       if (unsubOrders) unsubOrders();
 
-      if (state.currentUser && state.currentUser.uid && lojaId !== state.currentUser.uid && lojaId !== LOCKED_STORE_UID) return;
+      const _authUid = state?.currentUser?.uid || fbAuth?.currentUser?.uid || '';
+      if (_authUid && _authUid !== LOCKED_STORE_UID) {
+        enforceLockedStoreAccount({ uid: _authUid });
+        return;
+      }
+      if (_authUid && lojaId !== _authUid && lojaId !== LOCKED_STORE_UID) return;
       const isDifferentStore = state.activeLojaId && state.activeLojaId !== lojaId;
       state.activeLojaId = lojaId;
       // Zera caches sujos de categoria/visibilidade ao trocar de loja
@@ -3850,24 +3855,42 @@
 
     
     const LOCKED_STORE_UID = 'f8IEFkLyiOO9VUMcT63ejMVZtC32';
-    async function enforceLockedStoreAccount(user) {
-      if (!user || !user.uid) return true;
-      if (user.uid === LOCKED_STORE_UID) return true;
+    window.__SF_LOCKED_STORE_UID__ = LOCKED_STORE_UID;
+    async function forceSignOutForeignAccount() {
       try {
         if (fb && fbAuth && typeof fb.signOut === 'function') {
           await fb.signOut(fbAuth);
+          return;
         }
       } catch {}
       try {
+        if (fbAuth && typeof fbAuth.signOut === 'function') {
+          await fbAuth.signOut();
+          return;
+        }
+      } catch {}
+      try {
+        const authMod = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
+        if (fbAuth && typeof authMod.signOut === 'function') {
+          await authMod.signOut(fbAuth);
+        }
+      } catch {}
+    }
+    async function enforceLockedStoreAccount(user) {
+      if (!user || !user.uid) return true;
+      if (user.uid === LOCKED_STORE_UID) return true;
+      await forceSignOutForeignAccount();
+      try {
         safeStorage.removeItem('smartfood_merchant_slug');
         safeStorage.removeItem('smartfood_panel_mode');
+        safeStorage.removeItem('smartfood_client_locked_slug');
       } catch {}
       if (typeof clearStoreSessionTraces === 'function') clearStoreSessionTraces(false);
       state.activeLojaId = null;
       state.currentUser = null;
       setActiveScreen('auth');
       if (typeof showAuthError === 'function') {
-        showAuthError('Esta conta pertence a outra loja. Acesse o painel da sua loja em /lojas/<slug>/#painel.');
+        showAuthError('Esta conta pertence a outra loja. Entre com a conta da Doce & Lya ou acesse a pasta da sua loja.');
       } else if (typeof showToast === 'function') {
         showToast('Conta de outra loja bloqueada nesta pasta.', 'error');
       }
@@ -3976,6 +3999,11 @@
 
     /* 7. PAINEL DO LOJISTA */
     async function openMerchantPanel() {
+      const activeUid = state?.currentUser?.uid || fbAuth?.currentUser?.uid || '';
+      if (activeUid && activeUid !== LOCKED_STORE_UID) {
+        await enforceLockedStoreAccount({ uid: activeUid });
+        return;
+      }
       const lic = await updateLicenseUI();
       setActiveScreen('merchant');
       renderAllUI();
