@@ -4206,9 +4206,12 @@
                 ${(ord.items || []).map(i => {
   const inc = Array.isArray(i.comboIncludedItems) ? i.comboIncludedItems : [];
   const incHtml = inc.length
-    ? inc.map(ci => `<div style="padding-left:12px;font-size:11px;opacity:.85;">↳ ${ci.qty}x ${ci.name} (R$ 0,00)</div>`).join('')
+    ? inc.map(ci => `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #8b5cf6;background:rgba(139,92,246,.14);color:#ddd6fe;border-radius:4px;font-size:11px;font-weight:600;">COMBO: ${ci.qty}x ${ci.name} <span style="opacity:.8;">(R$ 0,00)</span></div>`).join('')
     : '';
-  return `<div><strong>${i.qty}x ${i.name}</strong> (${formatBRL((i.unitPrice || 0) * (i.qty || 1))})${incHtml}</div>`;
+  const obsHtml = i.obs
+    ? `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.15);color:#fde68a;border-radius:4px;font-size:11px;font-weight:600;">OBS: ${i.obs}</div>`
+    : '';
+  return `<div style="margin-bottom:4px;"><strong>${i.qty}x ${i.name}</strong> (${formatBRL((i.unitPrice || 0) * (i.qty || 1))})${incHtml}${obsHtml}</div>`;
 }).join('')}
               </div>
               <div class="flex-between" style="margin-top:8px;font-size:13px;">
@@ -4328,9 +4331,9 @@
           ${(ord.items || []).map(i => `
             <div style="margin-bottom:4px;">
               <div class="r-row"><strong>${i.qty}x ${i.name}</strong><strong>${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong></div>
-              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="padding-left:8px;font-size:10px;"><span>↳ ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
+              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:2px;padding:1px 5px;border-left:3px solid #6d28d9;background:#f3e8ff;color:#3b0764;font-size:10px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
               ${i.addons?.length ? `<p style="padding-left:6px;font-size:10px;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
-              ${i.obs ? `<p style="padding-left:6px;font-size:10px;">Obs: ${i.obs}</p>` : ''}
+              ${i.obs ? `<p style="margin-top:2px;padding:1px 5px;border-left:3px solid #b45309;background:#fef3c7;color:#451a03;font-size:10px;font-weight:700;">[OBS] ${i.obs}</p>` : ''}
             </div>
           `).join('')}
         </div>
