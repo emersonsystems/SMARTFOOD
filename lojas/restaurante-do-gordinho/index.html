@@ -3902,9 +3902,68 @@
         }
       } catch {}
     }
+
+    async function resolveStoreSlugForUser(user) {
+      const fallbackLocked = (typeof LOCKED_STORE_SLUG !== 'undefined' && LOCKED_STORE_SLUG) ? LOCKED_STORE_SLUG : 'doce-e-lya';
+      if (!user || !user.uid) return fallbackLocked;
+      try {
+        if (fb && fbDb && typeof fb.getDoc === 'function' && typeof fb.doc === 'function') {
+          const lojaSnap = await fb.getDoc(fb.doc(fbDb, 'lojas', user.uid));
+          if (lojaSnap && lojaSnap.exists()) {
+            const data = lojaSnap.data() || {};
+            const s = slugify(data.slug || data.store?.slug || data.name || '');
+            if (s) return s;
+          }
+          if (typeof fb.collection === 'function' && typeof fb.query === 'function' && typeof fb.where === 'function' && typeof fb.getDocs === 'function') {
+            const q = fb.query(fb.collection(fbDb, 'slugs'), fb.where('uid', '==', user.uid));
+            const qs = await fb.getDocs(q);
+            if (qs && !qs.empty) {
+              const d = qs.docs[0].data() || {};
+              const s = slugify(d.slug || qs.docs[0].id || '');
+              if (s) return s;
+            }
+          }
+        }
+      } catch {}
+      return fallbackLocked;
+    }
+    function buildStorePanelUrl(slug) {
+      const cleanSlug = slugify(slug || 'doce-e-lya');
+      const loc = window.location;
+      if (loc.protocol === 'http:' || loc.protocol === 'https:') {
+        const prefixMatch = (loc.pathname || '').match(/^(.*\/SMARTFOOD\/lojas\/)[^/]+\/?(.*)$/i);
+        if (prefixMatch) {
+          return `${loc.origin}${prefixMatch[1]}${cleanSlug}/${prefixMatch[2] || ''}#painel`;
+        }
+        const lojasIdx = (loc.pathname || '').toLowerCase().indexOf('/lojas/');
+        if (lojasIdx !== -1) {
+          const base = (loc.pathname || '').slice(0, lojasIdx + 7);
+          return `${loc.origin}${base}${cleanSlug}/#painel`;
+        }
+      }
+      return '';
+    }
+    async function redirectToUserStorePanelIfNeeded(user) {
+      if (!user || !user.uid) return false;
+      if (typeof LOCKED_STORE_UID !== 'undefined' && user.uid === LOCKED_STORE_UID) return false;
+      const targetSlug = await resolveStoreSlugForUser(user);
+      const targetUrl = buildStorePanelUrl(targetSlug);
+      try {
+        safeStorage.setItem('smartfood_merchant_slug', targetSlug);
+        safeStorage.setItem('smartfood_panel_mode', '1');
+      } catch {}
+      if (targetUrl && window.location.href !== targetUrl) {
+        window.location.replace(targetUrl);
+        return true;
+      }
+      return false;
+    }
+
     async function enforceLockedStoreAccount(user) {
       if (!user || !user.uid) return true;
       if (user.uid === LOCKED_STORE_UID) return true;
+      const redirected = await redirectToUserStorePanelIfNeeded(user);
+      if (redirected) return false;
       await forceSignOutForeignAccount();
       try {
         safeStorage.removeItem('smartfood_merchant_slug');
@@ -3916,9 +3975,9 @@
       state.currentUser = null;
       setActiveScreen('auth');
       if (typeof showAuthError === 'function') {
-        showAuthError('Esta conta pertence a outra loja. Entre com a conta da Doce & Lya ou acesse a pasta da sua loja.');
+        showAuthError('Esta conta pertence a outra loja. Redirecionando para a pasta correta...');
       } else if (typeof showToast === 'function') {
-        showToast('Conta de outra loja bloqueada nesta pasta.', 'error');
+        showToast('Conta de outra loja detectada.', 'error');
       }
       return false;
     }
