@@ -3436,9 +3436,18 @@
       if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
         try {
           const url = new URL(window.location.href);
+          const _isPanel =
+            (typeof appScreen !== 'undefined' && (appScreen === 'merchant' || appScreen === 'auth')) ||
+            (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel()) ||
+            safeStorage.getItem('smartfood_panel_mode') === '1';
+          if (_isPanel) {
+            url.searchParams.delete('loja');
+            url.hash = '#painel';
+            window.history.replaceState({}, '', url.toString());
+            return;
+          }
           url.searchParams.set('loja', slug);
-          const _keepPanel = (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel()) || safeStorage.getItem('smartfood_panel_mode') === '1';
-          url.hash = _keepPanel ? '#painel' : '';
+          url.hash = '';
           window.history.replaceState({}, '', url.toString());
         } catch {}
       }
@@ -3964,8 +3973,16 @@
 
     function openAsClientView() {
       const slug = state.store.slug || slugify(state.store.name);
-      syncBrowserUrlToSlug(slug);
+      try { safeStorage.removeItem('smartfood_panel_mode'); } catch {}
       setActiveScreen('client');
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('loja', slug);
+          url.hash = '';
+          window.history.replaceState({}, '', url.toString());
+        } catch {}
+      }
       renderAllUI();
     }
 
@@ -9229,9 +9246,18 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         if (h.includes('painel') || h.includes('admin') || h.includes('lojista') || q.get('painel') === '1') {
           setPanelModeFlag(true);
         }
-        if (window.location.search && window.location.search.includes('loja=doces-e-lya')) {
+        if (window.location.search && window.location.search.includes('loja=')) {
           const url = new URL(window.location.href);
-          url.searchParams.set('loja', 'doce-e-lya');
+          const _p = (window.location.hash || '').toLowerCase().includes('painel') ||
+                     (window.location.hash || '').toLowerCase().includes('admin') ||
+                     (window.location.hash || '').toLowerCase().includes('lojista') ||
+                     safeStorage.getItem('smartfood_panel_mode') === '1';
+          if (_p) {
+            url.searchParams.delete('loja');
+            url.hash = '#painel';
+          } else {
+            url.searchParams.set('loja', 'doce-e-lya');
+          }
           window.history.replaceState({}, '', url.toString());
         }
       } catch (e) {}
