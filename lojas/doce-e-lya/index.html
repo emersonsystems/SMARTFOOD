@@ -4110,13 +4110,28 @@
 
     
     function hydrateComboOrderItems(items) {
-      if (!Array.isArray(items) || !Array.isArray(state?.products)) return items || [];
+      if (!Array.isArray(items)) return items || [];
+      const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const prods = Array.isArray(state?.products) ? state.products : [];
       return items.map(it => {
         if (!it) return it;
-        const prod = state.products.find(p => p.id === it.productId || p.name === it.name);
-        const catItems = Array.isArray(prod?.comboCatalogItems) ? prod.comboCatalogItems : [];
+        const itNorm = normName(it.name);
+        const prod = prods.find(p =>
+          (it.productId && p.id === it.productId) ||
+          normName(p.name) === itNorm ||
+          (itNorm && normName(p.name) && (itNorm.includes(normName(p.name)) || normName(p.name).includes(itNorm)))
+        );
         const existingInc = Array.isArray(it.comboIncludedItems) ? it.comboIncludedItems : [];
-        const merged = existingInc.length ? existingInc : catItems;
+        let merged = existingInc;
+        if (!merged.length && Array.isArray(prod?.comboCatalogItems) && prod.comboCatalogItems.length) {
+          merged = prod.comboCatalogItems;
+        }
+        if (!merged.length && prod && typeof normalizeComboItems === 'function') {
+          const txtItems = normalizeComboItems(prod.comboItems);
+          if (Array.isArray(txtItems) && txtItems.length) {
+            merged = txtItems.map(ti => ({ productId: '', name: ti.name, qty: ti.qty || 1, unitPrice: 0, includedInCombo: true }));
+          }
+        }
         if (!merged.length) return it;
         const mult = Math.max(1, Number(it.qty || 1));
         return {
@@ -4331,6 +4346,7 @@
     }
     function printOrderAuto(ord, force = false) {
       if (!ord || (!force && ord.id && printedOrderIds.has(ord.id))) return;
+      if (ord && Array.isArray(ord.items)) ord.items = hydrateComboOrderItems(ord.items);
       document.getElementById('directPrintArea').innerHTML = buildReceiptHtml(ord);
       if (ord.id) printedOrderIds.add(ord.id);
       window.print();
@@ -4339,6 +4355,7 @@
       const ord = state.orders.find(o => o.id === orderId);
       if (!ord) return;
       currentReceiptOrderId = orderId;
+      if (ord && Array.isArray(ord.items)) ord.items = hydrateComboOrderItems(ord.items);
       document.getElementById('receipt-print-area').innerHTML = buildReceiptHtml(ord);
       openModal('receipt-modal');
     }
@@ -5344,20 +5361,37 @@
         return;
       }
       box.innerHTML = promos.map(p => {
-        const rawItems = Array.isArray(p.comboItems) ? p.comboItems : (Array.isArray(p.items) ? p.items : (Array.isArray(p.products) ? p.products : []));
-        const itemNames = rawItems.map(it => {
-          if (typeof it === 'string') return it;
-          if (!it) return '';
-          return it.name || it.title || it.productName || (state && Array.isArray(state.products) ? (state.products.find(pr => pr.id === (it.id || it.productId))?.name || '') : '');
-        }).filter(Boolean);
-        const itemsLine = itemNames.length
-          ? `<div style="margin-top:5px;font-size:12px;color:var(--accent);font-weight:600;">Inclui: ${itemNames.join(', ')}</div>`
+        const catItems = Array.isArray(p.comboCatalogItems) ? p.comboCatalogItems : [];
+        const textItems = (typeof normalizeComboItems === 'function') ? normalizeComboItems(p.comboItems) : [];
+        const legacyItems = Array.isArray(p.items) ? p.items : (Array.isArray(p.products) ? p.products : []);
+        const lines = [];
+        catItems.forEach(it => {
+          if (!it) return;
+          const name = it.name || it.title || (state && Array.isArray(state.products) ? (state.products.find(pr => pr.id === (it.productId || it.id))?.name || '') : '');
+          if (name) lines.push(`${it.qty || 1}x ${name} (R$ 0,00)`);
+        });
+        if (!lines.length && textItems.length) {
+          textItems.forEach(it => {
+            if (it && it.name) lines.push(`${it.qty || 1}x ${it.name}`);
+          });
+        }
+        if (!lines.length && legacyItems.length) {
+          legacyItems.forEach(it => {
+            if (typeof it === 'string' && it.trim()) lines.push(it.trim());
+            else if (it && (it.name || it.title)) lines.push(`${it.qty || 1}x ${it.name || it.title}`);
+          });
+        }
+        const itemsHtml = lines.length
+          ? `<div style="margin-top:6px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--accent);font-weight:600;">${lines.map(l => `<div>• ${l}</div>`).join('')}</div>`
           : '';
+        const priceHtml = (p.promoPrice !== null && p.promoPrice !== undefined && Number(p.promoPrice) >= 0 && Number(p.promoPrice) < Number(p.price || 0))
+          ? `<div class="product-price"><span class="product-old-price">${formatBRL(p.price)}</span>${formatBRL(p.promoPrice)}</div>`
+          : `<div class="product-price">${formatBRL(p.promoPrice ?? p.price ?? 0)}</div>`;
         return `
         <div class="product-card" onclick="openProductModal('${p.id}')">
           <div class="product-info">
-            <div><span class="badge badge-danger" style="margin-bottom:4px;">OFERTA</span><div class="product-name">${p.name}</div><div class="product-desc">${p.desc || ''}</div>${itemsLine}</div>
-            <div class="product-price"><span class="product-old-price">${formatBRL(p.price)}</span>${formatBRL(p.promoPrice)}</div>
+            <div><span class="badge badge-danger" style="margin-bottom:4px;">OFERTA</span><div class="product-name">${p.name}</div><div class="product-desc">${p.desc || ''}</div>${itemsHtml}</div>
+            ${priceHtml}
           </div>
           <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${p.name}" />` : (p.emoji || '🔥')}</div>
         </div>
