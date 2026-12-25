@@ -4841,10 +4841,10 @@
 
     function shouldHideSideCategoryInModal(groupName, prod) {
       const norm = String(groupName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-      if (norm !== 'guarnicoes e saladas') return false;
-      if (!isRestaurantWithProteinSelector(prod)) return true;
-      if (isSnackSegment()) return true;
-      if (prod && isSnackOrMainCategory(prod.category)) return true;
+      if (norm === 'guarnicoes e saladas' || norm === 'guarnicoes e salada') {
+        if (isSnackSegment()) return true;
+        return false;
+      }
       return false;
     }
 
