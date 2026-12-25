@@ -6320,9 +6320,48 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           groups['Guarnições e Saladas'] = mergedSide;
         }
       }
-      const hasAnyGroupItems = groupOrder.some(g => Array.isArray(groups[g]) && groups[g].length > 0 && !shouldHideSideCategoryInModal(g, prod));
+      const comboTextBlob = [
+        prod?.name || '',
+        prod?.description || '',
+        ...(Array.isArray(prod?.comboIncludedItems) ? prod.comboIncludedItems.map(ci => typeof ci === 'string' ? ci : (ci?.name || ci?.title || ci?.nome || '')) : []),
+        ...(Array.isArray(prod?.comboItems) ? prod.comboItems.map(ci => typeof ci === 'string' ? ci : (ci?.name || ci?.title || ci?.nome || '')) : [])
+      ].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const hasAcaiInCombo = /\bacai\b/.test(comboTextBlob);
+
+      if (hasAcaiInCombo) {
+        const acaiAddonCatalog = (Array.isArray(state.products) ? state.products : []).filter(p => {
+          if (!isProductActiveForMenu(p) || isProductSoldOut(p)) return false;
+          if (isMeatOrProteinCategory(p?.category)) return false;
+          const catNorm = normCatKey(p?.category || '');
+          return catNorm === 'acompanhamentos' || catNorm.startsWith('cobertura');
+        });
+        acaiAddonCatalog.forEach(p => {
+          const catNorm = normCatKey(p?.category || '');
+          const targetGroup = catNorm.startsWith('cobertura') ? 'Coberturas' : 'Acompanhamentos';
+          const key = String(p.name || '').trim().toLowerCase();
+          if (!key) return;
+          const exists = (groups[targetGroup] || []).some(x => String(x?.displayName || x?.name || '').trim().toLowerCase() === key);
+          if (!exists) {
+            groups[targetGroup].push({
+              name: p.name,
+              displayName: p.name,
+              price: Number(p.price || 0),
+              disabled: isProductSoldOut(p)
+            });
+          }
+        });
+      }
+
+      const allowAcaiGroup = (g) => {
+        if (g === 'Acompanhamentos' || g === 'Coberturas') {
+          return hasAcaiInCombo || (Array.isArray(groups[g]) && groups[g].some(x => x && x.fromProductAddons));
+        }
+        return true;
+      };
+
+      const hasAnyGroupItems = groupOrder.some(g => Array.isArray(groups[g]) && groups[g].length > 0 && allowAcaiGroup(g) && !shouldHideSideCategoryInModal(g, prod));
       document.getElementById('pm-options-area').innerHTML = (addons.length || hasAnyGroupItems) ? groupOrder
-        .filter(g => groups[g].length > 0 && (g === 'Guarnições e Saladas' ? (isRestaurantWithProteinSelector(prod) && !isSnackSegment()) : !shouldHideSideCategoryInModal(g, prod)))
+        .filter(g => groups[g].length > 0 && allowAcaiGroup(g) && (g === 'Guarnições e Saladas' ? (isRestaurantWithProteinSelector(prod) && !isSnackSegment()) : !shouldHideSideCategoryInModal(g, prod)))
         .map(g => {
           if (g === 'Proteínas') {
             return `
