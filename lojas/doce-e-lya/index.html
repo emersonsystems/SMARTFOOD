@@ -3018,6 +3018,23 @@
       document.getElementById('auth-screen')?.classList.toggle('hidden', screen !== 'auth');
       document.getElementById('merchant-view')?.classList.toggle('hidden', screen !== 'merchant');
       document.getElementById('client-view')?.classList.toggle('hidden', screen !== 'client');
+      try {
+        if (screen === 'auth' || screen === 'merchant') {
+          safeStorage.setItem('smartfood_panel_mode', '1');
+          const u = new URL(window.location.href);
+          if (u.hash !== '#painel') {
+            u.hash = '#painel';
+            history.replaceState({}, '', u.toString());
+          }
+        } else if (screen === 'client') {
+          safeStorage.removeItem('smartfood_panel_mode');
+          const u = new URL(window.location.href);
+          if (u.hash === '#painel' || u.hash === '#admin' || u.hash === '#lojista') {
+            u.hash = '';
+            history.replaceState({}, '', u.toString());
+          }
+        }
+      } catch (e) {}
       window.scrollTo({ top: 0 });
     }
 
@@ -3449,7 +3466,8 @@
         fbDb = fb.getFirestore(app);
 
         const lojaParam = getUrlLojaParam();
-        if (lojaParam) {
+        const _fbWantsPanel = (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel());
+        if (lojaParam && !_fbWantsPanel) {
           setActiveScreen('client');
           await resolveLojaFromUrl(lojaParam);
         } else {
@@ -9118,7 +9136,11 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           loadCartDraft();
           updateCartBadge();
           renderCartItems();
-          if (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel()) { openMerchantPortal(); } else { if (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel()) { openMerchantPortal(); } else { setActiveScreen('client'); } }
+          if (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel()) { openMerchantPortal(); } else { if (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel()) { openMerchantPortal(); } else { setActiveScreen('client'); }
+          if (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel()) {
+            setTimeout(() => { if (appScreen === 'client') openMerchantPortal(); }, 300);
+            setTimeout(() => { if (appScreen === 'client') openMerchantPortal(); }, 1200);
+          } }
         }
         else setActiveScreen('auth');
         initFirebaseBackground();
