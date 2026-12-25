@@ -4810,7 +4810,7 @@
           prod.type = _c.type;
           prod.comboItems = _c.comboItems;
           prod.comboAllowAddons = _c.comboAllowAddons;
-          prod.comboCatalogItems = isCombo ? currentComboCatalogItems.map(x => ({ ...x, unitPrice: 0, includedInCombo: true })) : [];
+          prod.comboCatalogItems = isCombo ? window.__sfComboCatalogItems.map(x => ({ ...x, unitPrice: 0, includedInCombo: true })) : [];
         }
       } catch (e) {}
 
@@ -5652,7 +5652,7 @@
       cb.addEventListener('change', syncVis);
     }
     
-    let currentComboCatalogItems = [];
+    window.__sfComboCatalogItems = window.__sfComboCatalogItems || [];
     function refreshComboCatalogSelect() {
       const sel = document.getElementById('pe-combo-catalog-select');
       if (!sel) return;
@@ -5667,31 +5667,42 @@
     function renderComboCatalogChips() {
       const host = document.getElementById('pe-combo-catalog-chips');
       if (!host) return;
-      if (!currentComboCatalogItems.length) {
+      if (!window.__sfComboCatalogItems.length) {
         host.innerHTML = '<span style="font-size:11px;opacity:.7;">Nenhum item do cardápio vinculado ainda.</span>';
         return;
       }
-      host.innerHTML = currentComboCatalogItems.map((it, idx) => `
+      host.innerHTML = window.__sfComboCatalogItems.map((it, idx) => `
         <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:rgba(124,92,255,.18);border:1px solid rgba(124,92,255,.35);font-size:12px;">
           ${it.qty}x ${it.name} <strong style="opacity:.8;">(R$ 0,00)</strong>
           <button type="button" onclick="removeComboCatalogItem(${idx})" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:700;">×</button>
         </span>
       `).join('');
     }
+    function syncComboTextareaFromCatalog() {
+      const ta = document.getElementById('pe-combo-items');
+      if (!ta) return;
+      const lines = (window.__sfComboCatalogItems || []).map(it => `${it.qty || 1}x ${it.name}`);
+      const existingLines = (ta.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+      const merged = Array.from(new Set([...lines, ...existingLines]));
+      ta.value = merged.join('\n');
+    }
     function addCatalogItemToComboEditor() {
       const sel = document.getElementById('pe-combo-catalog-select');
       const qtyEl = document.getElementById('pe-combo-catalog-qty');
       if (!sel || !sel.value) return;
-      const prod = (state.products || []).find(p => p.id === sel.value);
+      const prods = (typeof state !== 'undefined' && Array.isArray(state.products)) ? state.products : [];
+      const prod = prods.find(p => String(p.id) === String(sel.value));
       if (!prod) return;
       const qty = Math.max(1, parseInt(qtyEl?.value || '1', 10) || 1);
-      const existing = currentComboCatalogItems.find(x => x.productId === prod.id);
-      if (existing) existing.qty += qty;
-      else currentComboCatalogItems.push({ productId: prod.id, name: prod.name, qty, unitPrice: 0, includedInCombo: true });
+      if (!Array.isArray(window.__sfComboCatalogItems)) window.__sfComboCatalogItems = [];
+      const existing = window.__sfComboCatalogItems.find(x => String(x.productId) === String(prod.id));
+      if (existing) existing.qty = (existing.qty || 1) + qty;
+      else window.__sfComboCatalogItems.push({ productId: prod.id, name: prod.name, qty, unitPrice: 0, includedInCombo: true });
       renderComboCatalogChips();
+      syncComboTextareaFromCatalog();
     }
     function removeComboCatalogItem(idx) {
-      currentComboCatalogItems.splice(idx, 1);
+      window.__sfComboCatalogItems.splice(idx, 1);
       renderComboCatalogChips();
     }
 
@@ -5708,9 +5719,10 @@
       ta.value = items.map(it => `${it.qty}x ${it.name}`).join('\n');
       if (allowAdd) allowAdd.checked = prod?.comboAllowAddons !== false;
       if (fields) fields.style.display = isCombo ? 'block' : 'none';
-      currentComboCatalogItems = Array.isArray(prod?.comboCatalogItems)
-        ? prod.comboCatalogItems.map(x => ({ ...x, unitPrice: 0, includedInCombo: true }))
-        : [];
+      const _prodId = document.getElementById('pe-id')?.value || prod?.id || '';
+      const _storeProd = (_prodId && Array.isArray(state?.products)) ? state.products.find(x => String(x.id) === String(_prodId)) : null;
+      const _srcItems = (Array.isArray(prod?.comboCatalogItems) && prod.comboCatalogItems.length) ? prod.comboCatalogItems : ((Array.isArray(_storeProd?.comboCatalogItems) && _storeProd.comboCatalogItems.length) ? _storeProd.comboCatalogItems : []);
+      window.__sfComboCatalogItems = _srcItems.map(x => ({ ...x, unitPrice: 0, includedInCombo: true }));
       refreshComboCatalogSelect();
       renderComboCatalogChips();
     }
