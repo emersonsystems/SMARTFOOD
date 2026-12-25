@@ -1082,7 +1082,9 @@
       size: A4 portrait;
       margin: 10mm;
     }
-  </style>
+  
+#cart-items-list .hidden { display: none !important; }
+</style>
 </head>
 <body>
 
@@ -6285,24 +6287,88 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     function clearCart() { state.cart = []; state.appliedCouponCode = ''; saveCartDraft(); updateCartBadge(); renderCartItems(); }
     function removeCartItem(i) { state.cart.splice(i, 1); saveCartDraft(); updateCartBadge(); renderCartItems(); }
 
+    function changeCartItemQty(idx, delta) {
+      const item = state.cart?.[idx];
+      if (!item) return;
+      const nextQty = (Number(item.qty) || 1) + Number(delta || 0);
+      if (nextQty <= 0) {
+        removeCartItem(idx);
+        return;
+      }
+      item.qty = nextQty;
+      if (typeof saveCartDraft === 'function') saveCartDraft();
+      if (typeof updateCartBadge === 'function') updateCartBadge();
+      renderCartItems();
+    }
+    function toggleCartItemObsEditor(idx) {
+      const el = document.getElementById(`cart-obs-box-${idx}`);
+      if (!el) return;
+      const willOpen = el.classList.contains('hidden');
+      el.classList.toggle('hidden', !willOpen);
+      if (willOpen) {
+        const inp = document.getElementById(`cart-obs-input-${idx}`);
+        if (inp) inp.focus();
+      }
+    }
+    function saveCartItemObs(idx) {
+      const item = state.cart?.[idx];
+      if (!item) return;
+      const inp = document.getElementById(`cart-obs-input-${idx}`);
+      item.obs = (inp ? inp.value : '').trim();
+      if (typeof saveCartDraft === 'function') saveCartDraft();
+      renderCartItems();
+      if (typeof showToast === 'function') showToast('Observação atualizada.', 'success');
+    }
+    function replaceCartItem(idx) {
+      const item = state.cart?.[idx];
+      if (!item) return;
+      removeCartItem(idx);
+      const clientView = document.getElementById('client-view');
+      if (clientView && typeof setActiveScreen === 'function' && appScreen !== 'client') setActiveScreen('client');
+      const catalogEl = document.getElementById('catalog-container') || document.getElementById('promos-container') || document.querySelector('.category-tabs');
+      if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (typeof showToast === 'function') showToast(`"${item.name}" removido. Escolha outro item no cardápio.`, 'info');
+    }
     function renderCartItems() {
       const box = document.getElementById('cart-items-list');
       if (!state.cart.length) {
         box.innerHTML = `<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:10px 0;">Sua sacola está vazia.</div>`;
       } else {
-        box.innerHTML = state.cart.map((item, idx) => `
-          <div style="border-bottom:1px solid var(--border);padding:8px 0;display:flex;justify-content:space-between;gap:8px;">
-            <div style="font-size:13px;">
-              <strong>${item.qty}x ${item.name}</strong>
-              ${item.addons?.length ? `<div style="font-size:11px;color:var(--text-muted);">+ ${item.addons.map(a => a.name).join(', ')}</div>` : ''}
-              ${item.obs ? `<div style="font-size:11px;color:var(--text-muted);">Obs: ${item.obs}</div>` : ''}
+        box.innerHTML = state.cart.map((item, idx) => {
+          const escObs = String(item.obs || '').replace(/"/g, '&quot;');
+          const comboInc = Array.isArray(item.comboIncludedItems) ? item.comboIncludedItems : [];
+          return `
+          <div style="border-bottom:1px solid var(--border);padding:10px 0;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div style="font-size:13px;flex:1;">
+                <strong>${item.qty}x ${item.name}</strong>
+                ${comboInc.length ? comboInc.map(ci => `<div style="font-size:11px;color:#c4b5fd;">↳ ${ci.qty}x ${ci.name} (R$ 0,00)</div>`).join('') : ''}
+                ${item.addons?.length ? `<div style="font-size:11px;color:var(--text-muted);">+ ${item.addons.map(a => a.name).join(', ')}</div>` : ''}
+                ${item.obs ? `<div style="font-size:11px;color:#fde68a;margin-top:2px;">Obs: ${item.obs}</div>` : ''}
+              </div>
+              <div style="text-align:right;white-space:nowrap;">
+                <strong style="font-size:13px;">${formatBRL((item.unitPrice || 0) * (item.qty || 1))}</strong>
+              </div>
             </div>
-            <div style="text-align:right;">
-              <strong style="font-size:13px;">${formatBRL(item.unitPrice * item.qty)}</strong>
-              <div><button type="button" style="font-size:11px;color:var(--danger);font-weight:700;" onclick="removeCartItem(${idx})">Remover</button></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">
+              <div style="display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:8px;padding:2px;">
+                <button type="button" style="width:26px;height:26px;border-radius:6px;font-weight:800;cursor:pointer;" onclick="changeCartItemQty(${idx}, -1)">−</button>
+                <span style="min-width:24px;text-align:center;font-size:12px;font-weight:700;">${item.qty}</span>
+                <button type="button" style="width:26px;height:26px;border-radius:6px;font-weight:800;cursor:pointer;" onclick="changeCartItemQty(${idx}, 1)">+</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <button type="button" style="font-size:11px;color:var(--primary);font-weight:700;cursor:pointer;" onclick="toggleCartItemObsEditor(${idx})">${item.obs ? 'Editar Obs' : '+ Obs'}</button>
+                <button type="button" style="font-size:11px;color:var(--text-muted);font-weight:700;cursor:pointer;" onclick="replaceCartItem(${idx})">Trocar</button>
+                <button type="button" style="font-size:11px;color:var(--danger);font-weight:700;cursor:pointer;" onclick="removeCartItem(${idx})">Remover</button>
+              </div>
+            </div>
+            <div id="cart-obs-box-${idx}" class="hidden" style="display:flex;gap:6px;margin-top:2px;">
+              <input id="cart-obs-input-${idx}" type="text" value="${escObs}" placeholder="Ex: sem calda, troco, caprichar..." style="flex:1;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();saveCartItemObs(${idx});}" />
+              <button type="button" class="btn btn-primary" style="padding:6px 10px;font-size:11px;" onclick="saveCartItemObs(${idx})">Salvar</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
       updateCheckoutTotalsOnly();
     }
