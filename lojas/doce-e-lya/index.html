@@ -1126,6 +1126,7 @@
         </div>
         <button type="button" class="btn btn-primary btn-block" id="login-submit-btn" onclick="handleMerchantLogin()">Entrar no Painel</button>
         <button type="button" style="width:100%;margin-top:10px;font-size:12px;color:var(--primary);font-weight:700;" onclick="handleForgotPassword()">Esqueci minha senha</button>
+          <button type="button" style="width:100%;margin-top:8px;font-size:12px;color:var(--text-muted);font-weight:700;" onclick="clearForeignSessionAndReload()">Sair e limpar sessão</button>
       </div>
 
       <!-- Formulário Cadastrar Nova Loja -->
@@ -3877,6 +3878,13 @@
     }
 
     
+    
+    const KNOWN_STORE_UID_SLUGS = {
+      'f8IEFkLyiOO9VUMcT63ejMVZtC32': 'doce-e-lya',
+      'qinq1ovIMOngimy2gxLFMyNgOt63': 'restaurante-do-gordinho'
+    };
+    window.__SF_KNOWN_STORE_UID_SLUGS__ = KNOWN_STORE_UID_SLUGS;
+
     const LOCKED_STORE_UID = 'f8IEFkLyiOO9VUMcT63ejMVZtC32';
     window.__SF_LOCKED_STORE_UID__ = LOCKED_STORE_UID;
     async function forceSignOutForeignAccount() {
@@ -3906,6 +3914,9 @@
     async function resolveStoreSlugForUser(user) {
       const fallbackLocked = (typeof LOCKED_STORE_SLUG !== 'undefined' && LOCKED_STORE_SLUG) ? LOCKED_STORE_SLUG : 'doce-e-lya';
       if (!user || !user.uid) return { slug: fallbackLocked, source: 'fallback', permissionDenied: false };
+      if (KNOWN_STORE_UID_SLUGS[user.uid]) {
+        return { slug: KNOWN_STORE_UID_SLUGS[user.uid], source: 'map', permissionDenied: false };
+      }
       let permissionDenied = false;
       try {
         if (fb && fbDb && typeof fb.getDoc === 'function' && typeof fb.doc === 'function') {
@@ -3966,7 +3977,7 @@
       if (!user || !user.uid) return false;
       if (typeof LOCKED_STORE_UID !== 'undefined' && user.uid === LOCKED_STORE_UID) return false;
       const res = await resolveStoreSlugForUser(user);
-      if (res.slug) {
+      if (res.slug && res.slug !== 'doce-e-lya') {
         const targetUrl = buildStorePanelUrl(res.slug);
         try {
           safeStorage.setItem('smartfood_merchant_slug', res.slug);
