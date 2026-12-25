@@ -3561,11 +3561,13 @@
       if (unsubOrders) unsubOrders();
 
       const _authUid = state?.currentUser?.uid || fbAuth?.currentUser?.uid || '';
-      if (_authUid && _authUid !== LOCKED_STORE_UID) {
-        enforceLockedStoreAccount({ uid: _authUid });
+      if (lojaId !== LOCKED_STORE_UID || (_authUid && _authUid !== LOCKED_STORE_UID)) {
+        try { if (unsubStore) unsubStore(); } catch {}
+        try { if (unsubProducts) unsubProducts(); } catch {}
+        try { if (unsubOrders) unsubOrders(); } catch {}
+        enforceLockedStoreAccount({ uid: _authUid || lojaId });
         return;
       }
-      if (_authUid && lojaId !== _authUid && lojaId !== LOCKED_STORE_UID) return;
       const isDifferentStore = state.activeLojaId && state.activeLojaId !== lojaId;
       state.activeLojaId = lojaId;
       // Zera caches sujos de categoria/visibilidade ao trocar de loja
@@ -3792,6 +3794,27 @@
       } catch {}
     }
 
+    
+    function purgeForeignStoreCache() {
+      try {
+        const raw = safeStorage.getItem('smartfood_local_backup_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const savedSlug = String(parsed?.store?.slug || '').toLowerCase();
+          if (savedSlug && savedSlug !== 'doce-e-lya') {
+            safeStorage.removeItem('smartfood_local_backup_v1');
+          }
+        }
+      } catch {}
+      try {
+        ['smartfood_merchant_slug', 'smartfood_client_locked_slug'].forEach(k => {
+          const v = String(safeStorage.getItem(k) || '').toLowerCase();
+          if (v && v !== 'doce-e-lya') safeStorage.removeItem(k);
+        });
+      } catch {}
+    }
+    purgeForeignStoreCache();
+
     function loadLocalBackup() {
       try {
         const raw = safeStorage.getItem(getLocalBackupKey());
@@ -3858,21 +3881,24 @@
     window.__SF_LOCKED_STORE_UID__ = LOCKED_STORE_UID;
     async function forceSignOutForeignAccount() {
       try {
-        if (fb && fbAuth && typeof fb.signOut === 'function') {
-          await fb.signOut(fbAuth);
-          return;
+        const authMod = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
+        if (fbAuth && typeof authMod.signOut === 'function') {
+          await authMod.signOut(fbAuth);
         }
       } catch {}
       try {
         if (fbAuth && typeof fbAuth.signOut === 'function') {
           await fbAuth.signOut();
-          return;
         }
       } catch {}
       try {
-        const authMod = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
-        if (fbAuth && typeof authMod.signOut === 'function') {
-          await authMod.signOut(fbAuth);
+        if (typeof indexedDB !== 'undefined' && indexedDB.databases) {
+          const dbs = await indexedDB.databases();
+          dbs.forEach(d => {
+            if (d && d.name && d.name.toLowerCase().includes('firebase')) {
+              try { indexedDB.deleteDatabase(d.name); } catch {}
+            }
+          });
         }
       } catch {}
     }
@@ -3999,9 +4025,14 @@
 
     /* 7. PAINEL DO LOJISTA */
     async function openMerchantPanel() {
+      purgeForeignStoreCache();
       const activeUid = state?.currentUser?.uid || fbAuth?.currentUser?.uid || '';
       if (activeUid && activeUid !== LOCKED_STORE_UID) {
         await enforceLockedStoreAccount({ uid: activeUid });
+        return;
+      }
+      if (state?.activeLojaId && state.activeLojaId !== 'local_default' && state.activeLojaId !== LOCKED_STORE_UID) {
+        await enforceLockedStoreAccount({ uid: state.activeLojaId });
         return;
       }
       const lic = await updateLicenseUI();
