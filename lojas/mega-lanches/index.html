@@ -1026,19 +1026,22 @@
       #directPrintArea {
         display: block !important;
         position: static !important;
-        width: 80mm !important;
-        padding: 3mm 4mm !important;
-        margin: 0 !important;
+        width: 72mm !important;
+        max-width: 72mm !important;
+        padding: 2mm 2mm !important;
+        margin: 0 auto !important;
         background: #ffffff !important;
         color: #000000 !important;
-        font-family: 'Courier New', Courier, monospace !important;
-        font-size: 14.5px !important;
+        font-family: 'Consolas', 'DejaVu Sans Mono', 'Courier New', monospace !important;
+        font-size: 14px !important;
         font-weight: 700 !important;
-        line-height: 1.35 !important;
+        line-height: 1.45 !important;
+        letter-spacing: 0.2px !important;
         -webkit-font-smoothing: none !important;
       }
       #directPrintArea * {
         color: #000000 !important;
+        background: transparent !important;
         font-weight: 700 !important;
         text-shadow: none !important;
       }
@@ -1046,8 +1049,21 @@
       #directPrintArea b {
         font-weight: 900 !important;
       }
-      #directPrintArea .r-line { border-bottom: 1.5px dashed #000000 !important; padding-bottom: 6px !important; margin-bottom: 6px !important; }
-      #directPrintArea .r-row { display: flex !important; justify-content: space-between !important; gap: 6px !important; }
+      #directPrintArea .r-line {
+        border-bottom: 1.5px dashed #000000 !important;
+        padding-bottom: 7px !important;
+        margin-bottom: 7px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      #directPrintArea .r-row {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
 
       body.printing-a4 #directPrintArea { display: none !important; }
       body.printing-a4 #a4PrintArea {
@@ -4582,9 +4598,9 @@
           ${(ord.items || []).map(i => `
             <div style="margin-bottom:4px;">
               <div class="r-row"><strong>${i.qty}x ${i.name}</strong><strong>${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong></div>
-              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:2px;padding:1px 5px;border-left:3px solid #6d28d9;background:#f3e8ff;color:#3b0764;font-size:10px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
+              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:12px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
               ${i.addons?.length ? `<p style="padding-left:6px;font-size:10px;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
-              ${i.obs ? `<p style="margin-top:2px;padding:1px 5px;border-left:3px solid #b45309;background:#fef3c7;color:#451a03;font-size:10px;font-weight:700;">[OBS] ${i.obs}</p>` : ''}
+              ${i.obs ? `<p style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:12px;font-weight:700;">[OBS] ${i.obs}</p>` : ''}
             </div>
           `).join('')}
         </div>
@@ -4595,7 +4611,7 @@
           <div class="r-row" style="font-weight:bold;font-size:13px;margin-top:4px;"><span>TOTAL:</span><span>${formatBRL(ord.total)}</span></div>
           <p style="margin-top:4px;">Pagamento: ${ord.paymentMethod}${ord.paymentMethod === 'Dinheiro' && ord.troco ? ' (Troco p/ ' + ord.troco + ')' : ''}</p>
         </div>
-        <div style="text-align:center;font-size:10px;"><p>Obrigado pela preferência!</p><p><strong>SmartFood • E IA Systems</strong></p></div>
+        <div style="text-align:center;font-size:12px;margin-top:6px;"><p>Obrigado pela preferência!</p><p><strong>SmartFood • E IA Systems</strong></p></div>
       `;
     }
     function printOrderAuto(ord, force = false) {
