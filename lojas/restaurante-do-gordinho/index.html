@@ -745,8 +745,13 @@
       background: linear-gradient(135deg, #c81e1e 0%, #ea580c 52%, #ff8c1a 100%);
     }
     #client-view .store-banner.has-custom-banner {
-      height: 164px;
-      background-position: center top;
+      height: 184px;
+      background-size: 100% auto;
+      background-position: center center;
+    }
+    #client-view .store-banner.has-custom-banner::after {
+      background-image: linear-gradient(180deg, rgba(23, 9, 7, 0.08) 0%, rgba(23, 9, 7, 0.04) 55%, rgba(23, 9, 7, 0.42) 100%);
+      background-size: auto;
     }
     .banner-btn {
       position: relative;
@@ -4383,7 +4388,7 @@
           `).join('');
 
       host.innerHTML = `
-        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="height:105px;${state.store.customBanner ? `background-image:url('${state.store.customBanner}');` : ''}"></div>
+        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="height:132px;${state.store.customBanner ? `background-image:url('${state.store.customBanner}');` : ''}"></div>
         <div class="store-card" style="margin:-40px 12px 12px;">
           <div class="store-logo-wrap">${logoHtml}</div>
           <div class="store-name">${state.store.name}</div>
