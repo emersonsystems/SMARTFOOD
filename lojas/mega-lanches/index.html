@@ -990,10 +990,10 @@
     .receipt-preview {
       background: #ffffff;
       color: #000000;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 14px;
+      font-family: 'Consolas', 'DejaVu Sans Mono', 'Courier New', monospace;
+      font-size: 16px;
       font-weight: 700;
-      line-height: 1.35;
+      line-height: 1.4;
       padding: 14px;
       border-radius: 10px;
       border: 1px dashed #000000;
@@ -1033,9 +1033,9 @@
         background: #ffffff !important;
         color: #000000 !important;
         font-family: 'Consolas', 'DejaVu Sans Mono', 'Courier New', monospace !important;
-        font-size: 14px !important;
+        font-size: 16.5px !important;
         font-weight: 700 !important;
-        line-height: 1.45 !important;
+        line-height: 1.4 !important;
         letter-spacing: 0.2px !important;
         -webkit-font-smoothing: none !important;
       }
@@ -4586,11 +4586,11 @@
           : `<p>Bairro: ${ord.neighborhood}</p>`;
       return `
         <div class="r-line" style="text-align:center;">
-          <p style="font-weight:bold;font-size:14px;text-transform:uppercase;">${state.store.name}</p>
+          <p style="font-weight:900;font-size:19px;text-transform:uppercase;">${state.store.name}</p>
           <p>${state.store.city}</p><p>WhatsApp: ${formatPhoneDisplay(state.store.whatsapp)}</p>
         </div>
         <div class="r-line">
-          <p style="font-weight:bold;font-size:13px;">PEDIDO ${orderCode}</p>
+          <p style="font-weight:900;font-size:18px;">PEDIDO ${orderCode}</p>
           <p>Data: ${ord.dateStr}</p><p>Cliente: ${ord.customerName}</p><p>Tel: ${formatPhoneDisplay(ord.customerPhone)}</p>${end}
         </div>
         <div class="r-line">
@@ -4598,9 +4598,9 @@
           ${(ord.items || []).map(i => `
             <div style="margin-bottom:4px;">
               <div class="r-row"><strong>${i.qty}x ${i.name}</strong><strong>${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong></div>
-              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:12px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
-              ${i.addons?.length ? `<p style="padding-left:6px;font-size:10px;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
-              ${i.obs ? `<p style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:12px;font-weight:700;">[OBS] ${i.obs}</p>` : ''}
+              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
+              ${i.addons?.length ? `<p style="padding-left:6px;font-size:14px;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
+              ${i.obs ? `<p style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:700;">[OBS] ${i.obs}</p>` : ''}
             </div>
           `).join('')}
         </div>
@@ -4608,10 +4608,10 @@
           <div class="r-row"><span>Subtotal:</span><span>${formatBRL(ord.subtotal)}</span></div>
           ${Number(ord.discount || 0) > 0 ? `<div class="r-row"><span>Desconto${ord.couponCode ? ' (' + ord.couponCode + ')' : ''}:</span><span>-${formatBRL(ord.discount)}</span></div>` : ''}
           <div class="r-row"><span>Taxa:</span><span>${ord.deliveryFee === 0 ? 'Grátis' : formatBRL(ord.deliveryFee)}</span></div>
-          <div class="r-row" style="font-weight:bold;font-size:13px;margin-top:4px;"><span>TOTAL:</span><span>${formatBRL(ord.total)}</span></div>
+          <div class="r-row" style="font-weight:900;font-size:18.5px;margin-top:5px;"><span>TOTAL:</span><span>${formatBRL(ord.total)}</span></div>
           <p style="margin-top:4px;">Pagamento: ${ord.paymentMethod}${ord.paymentMethod === 'Dinheiro' && ord.troco ? ' (Troco p/ ' + ord.troco + ')' : ''}</p>
         </div>
-        <div style="text-align:center;font-size:12px;margin-top:6px;"><p>Obrigado pela preferência!</p><p><strong>SmartFood • E IA Systems</strong></p></div>
+        <div style="text-align:center;font-size:14px;margin-top:6px;"><p>Obrigado pela preferência!</p><p><strong>SmartFood • E IA Systems</strong></p></div>
       `;
     }
     function printOrderAuto(ord, force = false) {
@@ -9090,7 +9090,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const totalValue = data.allOrders.reduce((s, o) => s + Number(o.total || 0), 0);
       const htmlReceipt = `
         <div class="r-line" style="text-align:center;">
-          <p style="font-weight:bold;font-size:14px;text-transform:uppercase;">${state.store.name}</p>
+          <p style="font-weight:900;font-size:19px;text-transform:uppercase;">${state.store.name}</p>
           <p>RELATÓRIO DE ENTREGAS - ${dayBr}</p>
         </div>
         ${!data.groups.length
