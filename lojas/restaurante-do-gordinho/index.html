@@ -10,16 +10,16 @@
        1. VARIÁVEIS DE TEMA (ESCURO PREMIUM & CLARO SUAVE)
        ========================================================================== */
     :root {
-      --bg: #f4f6fb;
+      --bg: #fff7ed;
       --surface: #ffffff;
-      --surface-2: #eef1f7;
-      --surface-3: #e4e9f2;
-      --text: #111827;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #7c3aed;
-      --primary-hover: #6d28d9;
-      --primary-soft: rgba(124, 58, 237, 0.11);
+      --surface-2: #ffedd5;
+      --surface-3: #fed7aa;
+      --text: #2a0f0a;
+      --text-muted: #7c4a3a;
+      --border: #f3d5bd;
+      --primary: #c81e1e;
+      --primary-hover: #9b1c1c;
+      --primary-soft: rgba(200, 30, 30, 0.12);
       --success: #10b981;
       --success-hover: #059669;
       --success-soft: rgba(16, 185, 129, 0.13);
@@ -27,23 +27,23 @@
       --danger-soft: rgba(239, 68, 68, 0.13);
       --warning: #f59e0b;
       --warning-soft: rgba(245, 158, 11, 0.15);
-      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-sm: 0 2px 8px rgba(42, 15, 10, 0.06);
+      --shadow: 0 8px 24px rgba(42, 15, 10, 0.10);
       --radius: 16px;
       --radius-sm: 12px;
     }
 
     html.dark {
-      --bg: #090b12;
-      --surface: #121624;
-      --surface-2: #1a2033;
-      --surface-3: #232b42;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: #252e45;
-      --primary: #8b5cf6;
-      --primary-hover: #7c3aed;
-      --primary-soft: rgba(139, 92, 246, 0.17);
+      --bg: #170907;
+      --surface: #26110d;
+      --surface-2: #331711;
+      --surface-3: #431f16;
+      --text: #fff7ed;
+      --text-muted: #d6b8a8;
+      --border: #4d2319;
+      --primary: #f97316;
+      --primary-hover: #ea580c;
+      --primary-soft: rgba(249, 115, 22, 0.20);
       --success: #10b981;
       --success-hover: #059669;
       --success-soft: rgba(16, 185, 129, 0.16);
@@ -51,8 +51,8 @@
       --danger-soft: rgba(248, 113, 113, 0.16);
       --warning: #fbbf24;
       --warning-soft: rgba(251, 191, 36, 0.16);
-      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.30);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
     }
 
     /* ==========================================================================
@@ -199,7 +199,7 @@
       padding: 20px 16px 32px;
       position: relative;
       background:
-        radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.16), transparent 42%),
+        radial-gradient(circle at 15% 15%, rgba(249, 115, 22, 0.18), transparent 42%),
         radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.12), transparent 42%),
         var(--bg);
     }
@@ -234,7 +234,7 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.28);
+      box-shadow: 0 8px 24px rgba(249, 115, 22, 0.30);
     }
     .auth-tabs {
       display: grid;
@@ -561,7 +561,7 @@
     .coupon-banner-strip::-webkit-scrollbar { display: none; }
     .coupon-promo-card {
       flex: 1 0 100%;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(124, 58, 237, 0.16) 100%);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(249, 115, 22, 0.18) 100%);
       border: 1px solid rgba(16, 185, 129, 0.45);
       border-radius: 14px;
       padding: 12px 14px;
@@ -671,7 +671,7 @@
     }
     .store-banner {
       height: 136px;
-      background: linear-gradient(135deg, #2e1065 0%, #5b21b6 55%, #7c3aed 100%);
+      background: linear-gradient(135deg, #7f1d1d 0%, #c81e1e 52%, #f97316 100%);
       position: relative;
       padding: 14px 16px;
       display: flex;
@@ -686,6 +686,15 @@
       background-image: radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px);
       background-size: 16px 16px;
       pointer-events: none;
+    }
+    .store-banner.has-custom-banner {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .store-banner.has-custom-banner::after {
+      background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.08) 55%, rgba(9, 11, 18, 0.35) 100%);
+      background-size: auto;
     }
     .banner-btn {
       position: relative;
@@ -1764,6 +1773,16 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label class="form-label">Banner do Cardápio (Topo)</label>
+            <div class="flex-wrap">
+              <input type="file" id="m-banner-file" accept="image/*" style="flex:1;" onchange="handleBannerUpload(event)" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="restoreDefaultBanner()">Remover Banner</button>
+            </div>
+            <div id="m-banner-preview" style="margin-top:8px;height:68px;border-radius:10px;border:1px dashed var(--border);background:linear-gradient(135deg,#7f1d1d 0%,#c81e1e 52%,#f97316 100%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;overflow:hidden;">Padrão vermelho/laranja Gordinho (sem banner)</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Recomendado: imagem horizontal (ex.: 1200×400 px). Otimizada automaticamente ao enviar.</div>
+          </div>
+
           <button type="button" class="btn btn-primary btn-block" onclick="saveMerchantSettings()">Salvar Configurações</button>
         </div>
 
@@ -1844,7 +1863,7 @@
        3. VISÃO DO CLIENTE (CARDÁPIO DIGITAL)
        ======================================================================== -->
   <div id="client-view" class="hidden">
-    <header class="store-banner">
+    <header class="store-banner" id="client-store-banner">
       <button type="button" class="banner-btn icon-only" onclick="toggleTheme()" title="Tema Claro / Escuro">
         <span class="theme-icon-slot"></span>
       </button>
@@ -2842,6 +2861,7 @@
         openTime: '18:00',
         closeTime: '23:30',
         customLogo: null,
+        customBanner: null,
         autoPrintMode: 'on_accept',
         autoWhatsAppOnAccept: true,
         acceptMessageTemplate: 'Olá {nome}! ✅ Seu pedido #{numero} na *{loja}* foi *ACEITO* e já está em preparo! Tempo estimado: {tempo}. Total: {total}. Obrigado pela preferência!',
@@ -4311,7 +4331,7 @@
           `).join('');
 
       host.innerHTML = `
-        <div class="store-banner" style="height:105px;"></div>
+        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="height:105px;${state.store.customBanner ? `background-image:url('${state.store.customBanner}');` : ''}"></div>
         <div class="store-card" style="margin:-40px 12px 12px;">
           <div class="store-logo-wrap">${logoHtml}</div>
           <div class="store-name">${state.store.name}</div>
@@ -4481,7 +4501,7 @@
                 ${(ord.items || []).map(i => {
   const inc = Array.isArray(i.comboIncludedItems) ? i.comboIncludedItems : [];
   const incHtml = inc.length
-    ? inc.map(ci => `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #8b5cf6;background:rgba(139,92,246,.14);color:#ddd6fe;border-radius:4px;font-size:11px;font-weight:600;">COMBO: ${ci.qty}x ${ci.name} <span style="opacity:.8;">(R$ 0,00)</span></div>`).join('')
+    ? inc.map(ci => `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #f97316;background:rgba(249,115,22,.16);color:#ffedd5;border-radius:4px;font-size:11px;font-weight:600;">COMBO: ${ci.qty}x ${ci.name} <span style="opacity:.8;">(R$ 0,00)</span></div>`).join('')
     : '';
   const obsHtml = i.obs
     ? `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.15);color:#fde68a;border-radius:4px;font-size:11px;font-weight:600;">OBS: ${i.obs}</div>`
@@ -5199,6 +5219,7 @@
     }
 
     function renderMerchantSettingsForm() {
+      if (typeof updateMerchantBannerPreview === 'function') updateMerchantBannerPreview();
       document.getElementById('m-set-name').value = state.store.name;
       if (document.getElementById('m-set-segment')) document.getElementById('m-set-segment').value = getStoreSegmentNormalized();
       const slug = state.store.slug || slugify(state.store.name);
@@ -5252,6 +5273,63 @@
       await persistStoreSettings();
       renderStoreHeader();
       showToast('Logo padrão restaurada!', 'success');
+    }
+    function updateMerchantBannerPreview() {
+      const prev = document.getElementById('m-banner-preview');
+      if (!prev) return;
+      if (state.store.customBanner) {
+        prev.style.backgroundImage = `url("${state.store.customBanner}")`;
+        prev.textContent = '';
+      } else {
+        prev.style.backgroundImage = 'linear-gradient(135deg, #7f1d1d 0%, #c81e1e 52%, #f97316 100%)';
+        prev.textContent = 'Padrão vermelho/laranja Gordinho (sem banner)';
+      }
+    }
+    function compressBannerDataUrl(dataUrl, maxWidth = 1200, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+    function handleBannerUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const optimized = await compressBannerDataUrl(e.target.result);
+        state.store.customBanner = optimized;
+        await persistStoreSettings();
+        renderStoreHeader();
+        if (typeof renderMerchantMenuPreview === 'function') renderMerchantMenuPreview();
+        if (ev.target) ev.target.value = '';
+        showToast('Banner do cardápio atualizado!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+    async function restoreDefaultBanner() {
+      state.store.customBanner = null;
+      const input = document.getElementById('m-banner-file');
+      if (input) input.value = '';
+      await persistStoreSettings();
+      renderStoreHeader();
+      if (typeof renderMerchantMenuPreview === 'function') renderMerchantMenuPreview();
+      showToast('Banner removido (padrão vermelho/laranja restaurado)!', 'info');
     }
     function renderMerchantNeighborhoods() {
       document.getElementById('m-neighborhoods-list').innerHTML = state.neighborhoods.map((nb, i) => `
@@ -5347,6 +5425,17 @@
       document.getElementById('auth-logo-box').innerHTML = DEFAULT_EIA_SVG;
       document.getElementById('merchant-logo-mini').innerHTML = logoHtml;
       document.getElementById('client-logo-box').innerHTML = logoHtml;
+      const clientBannerEl = document.getElementById('client-store-banner');
+      if (clientBannerEl) {
+        if (state.store.customBanner) {
+          clientBannerEl.classList.add('has-custom-banner');
+          clientBannerEl.style.backgroundImage = `url("${state.store.customBanner}")`;
+        } else {
+          clientBannerEl.classList.remove('has-custom-banner');
+          clientBannerEl.style.backgroundImage = '';
+        }
+      }
+      if (typeof updateMerchantBannerPreview === 'function') updateMerchantBannerPreview();
 
       document.getElementById('merchant-header-title').textContent = state.store.name;
       const effectivelyOpen = isStoreEffectivelyOpen();
