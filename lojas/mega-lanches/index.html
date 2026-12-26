@@ -1026,10 +1026,11 @@
       #directPrintArea {
         display: block !important;
         position: static !important;
-        width: 72mm !important;
-        max-width: 72mm !important;
-        padding: 2mm 2mm !important;
-        margin: 0 auto !important;
+        width: 78mm !important;
+        max-width: 78mm !important;
+        padding: 1.5mm 1.5mm !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
         background: #ffffff !important;
         color: #000000 !important;
         font-family: 'Consolas', 'DejaVu Sans Mono', 'Courier New', monospace !important;
@@ -4580,36 +4581,55 @@
     function buildReceiptHtml(ord) {
       const orderCode = normalizeOrderNumber(ord);
       const end = ord.deliveryMode === 'pickup'
-        ? '<p><strong>RETIRADA NO BALCÃO</strong></p>'
+        ? `<div style="border:2px solid #000000;padding:5px 6px;margin-top:6px;text-align:center;">
+             <p style="font-weight:900;font-size:17px;letter-spacing:0.5px;">RETIRADA NO BALCÃO</p>
+           </div>`
         : ord.endereco
-          ? `<p><strong>ENTREGA:</strong> ${ord.endereco.rua}, nº ${ord.endereco.numero}</p><p>Bairro: ${ord.endereco.bairro}</p>${ord.endereco.complemento ? `<p>Compl.: ${ord.endereco.complemento}</p>` : ''}${ord.endereco.referencia ? `<p>Ref.: ${ord.endereco.referencia}</p>` : ''}`
-          : `<p>Bairro: ${ord.neighborhood}</p>`;
+          ? `<div style="border:2px solid #000000;padding:5px 6px;margin-top:6px;">
+               <p style="font-weight:900;font-size:16px;text-transform:uppercase;border-bottom:1.5px solid #000000;padding-bottom:2px;margin-bottom:4px;">DADOS DA ENTREGA</p>
+               <p style="font-weight:900;font-size:16px;line-height:1.3;">${ord.endereco.rua}, nº ${ord.endereco.numero}</p>
+               <p style="font-weight:900;font-size:15.5px;">Bairro: ${ord.endereco.bairro}</p>
+               ${ord.endereco.complemento ? `<p style="font-size:15px;"><strong>Compl.:</strong> ${ord.endereco.complemento}</p>` : ''}
+               ${ord.endereco.referencia ? `<p style="font-size:15px;"><strong>Ref.:</strong> ${ord.endereco.referencia}</p>` : ''}
+             </div>`
+          : `<div style="border:2px solid #000000;padding:5px 6px;margin-top:6px;">
+               <p style="font-weight:900;font-size:16px;">Bairro: ${ord.neighborhood}</p>
+             </div>`;
       return `
         <div class="r-line" style="text-align:center;">
-          <p style="font-weight:900;font-size:19px;text-transform:uppercase;">${state.store.name}</p>
-          <p>${state.store.city}</p><p>WhatsApp: ${formatPhoneDisplay(state.store.whatsapp)}</p>
+          <p style="font-weight:900;font-size:20px;text-transform:uppercase;line-height:1.2;">${state.store.name}</p>
+          <p style="font-size:14px;">${state.store.city}</p>
+          <p style="font-size:14.5px;font-weight:700;">WhatsApp: ${formatPhoneDisplay(state.store.whatsapp)}</p>
         </div>
         <div class="r-line">
-          <p style="font-weight:900;font-size:18px;">PEDIDO ${orderCode}</p>
-          <p>Data: ${ord.dateStr}</p><p>Cliente: ${ord.customerName}</p><p>Tel: ${formatPhoneDisplay(ord.customerPhone)}</p>${end}
+          <div class="r-row" style="align-items:baseline;">
+            <p style="font-weight:900;font-size:19px;">PEDIDO ${orderCode}</p>
+            <span style="font-size:13px;font-weight:700;">${ord.dateStr}</span>
+          </div>
+          <p style="font-size:15.5px;margin-top:3px;"><strong>Cliente:</strong> ${ord.customerName}</p>
+          <p style="font-size:15.5px;"><strong>Tel:</strong> ${formatPhoneDisplay(ord.customerPhone)}</p>
+          ${end}
         </div>
         <div class="r-line">
-          <p style="font-weight:bold;margin-bottom:4px;">ITENS:</p>
+          <p style="font-weight:900;font-size:16.5px;text-transform:uppercase;border-bottom:2px solid #000000;padding-bottom:3px;margin-bottom:6px;letter-spacing:0.5px;">ITENS DO PEDIDO</p>
           ${(ord.items || []).map(i => `
-            <div style="margin-bottom:4px;">
-              <div class="r-row"><strong>${i.qty}x ${i.name}</strong><strong>${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong></div>
-              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
-              ${i.addons?.length ? `<p style="padding-left:6px;font-size:14px;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
-              ${i.obs ? `<p style="margin-top:2px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:700;">[OBS] ${i.obs}</p>` : ''}
+            <div style="margin-bottom:7px;padding-bottom:5px;border-bottom:1px dashed #000000;">
+              <div class="r-row" style="align-items:flex-start;">
+                <strong style="font-size:16.5px;font-weight:900;flex:1;padding-right:6px;line-height:1.25;">${i.qty}x ${i.name}</strong>
+                <strong style="font-size:16.5px;font-weight:900;white-space:nowrap;">${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong>
+              </div>
+              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:3px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
+              ${i.addons?.length ? `<p style="padding-left:6px;margin-top:2px;font-size:14.5px;font-weight:700;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
+              ${i.obs ? `<p style="margin-top:3px;padding:2px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:900;">[OBS] ${i.obs}</p>` : ''}
             </div>
           `).join('')}
         </div>
         <div class="r-line">
-          <div class="r-row"><span>Subtotal:</span><span>${formatBRL(ord.subtotal)}</span></div>
-          ${Number(ord.discount || 0) > 0 ? `<div class="r-row"><span>Desconto${ord.couponCode ? ' (' + ord.couponCode + ')' : ''}:</span><span>-${formatBRL(ord.discount)}</span></div>` : ''}
-          <div class="r-row"><span>Taxa:</span><span>${ord.deliveryFee === 0 ? 'Grátis' : formatBRL(ord.deliveryFee)}</span></div>
-          <div class="r-row" style="font-weight:900;font-size:18.5px;margin-top:5px;"><span>TOTAL:</span><span>${formatBRL(ord.total)}</span></div>
-          <p style="margin-top:4px;">Pagamento: ${ord.paymentMethod}${ord.paymentMethod === 'Dinheiro' && ord.troco ? ' (Troco p/ ' + ord.troco + ')' : ''}</p>
+          <div class="r-row" style="font-size:15.5px;"><span>Subtotal:</span><span>${formatBRL(ord.subtotal)}</span></div>
+          ${Number(ord.discount || 0) > 0 ? `<div class="r-row" style="font-size:15.5px;"><span>Desconto${ord.couponCode ? ' (' + ord.couponCode + ')' : ''}:</span><span>-${formatBRL(ord.discount)}</span></div>` : ''}
+          <div class="r-row" style="font-size:15.5px;"><span>Taxa:</span><span>${ord.deliveryFee === 0 ? 'Grátis' : formatBRL(ord.deliveryFee)}</span></div>
+          <div class="r-row" style="font-weight:900;font-size:20px;margin-top:5px;padding-top:4px;border-top:2px solid #000000;"><span>TOTAL:</span><span>${formatBRL(ord.total)}</span></div>
+          <p style="margin-top:5px;font-size:15.5px;"><strong>Pagamento:</strong> ${ord.paymentMethod}${ord.paymentMethod === 'Dinheiro' && ord.troco ? ' (Troco p/ ' + ord.troco + ')' : ''}</p>
         </div>
         <div style="text-align:center;font-size:14px;margin-top:6px;"><p>Obrigado pela preferência!</p><p><strong>SmartFood • E IA Systems</strong></p></div>
       `;
