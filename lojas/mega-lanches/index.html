@@ -991,22 +991,35 @@
       background: #ffffff;
       color: #000000;
       font-family: 'Courier New', Courier, monospace;
-      font-size: 12px;
+      font-size: 14px;
+      font-weight: 700;
       line-height: 1.35;
       padding: 14px;
       border-radius: 10px;
-      border: 1px dashed #9ca3af;
+      border: 1px dashed #000000;
+      -webkit-font-smoothing: none;
     }
-    .receipt-preview .r-line { border-bottom: 1px dashed #000; padding-bottom: 6px; margin-bottom: 6px; }
+    .receipt-preview * {
+      color: #000000;
+      font-weight: 700;
+    }
+    .receipt-preview .r-line { border-bottom: 1.5px dashed #000000; padding-bottom: 6px; margin-bottom: 6px; }
     .receipt-preview .r-row { display: flex; justify-content: space-between; gap: 8px; }
     #directPrintArea { display: none; }
 
     @media print {
+      @page {
+        size: 80mm auto;
+        margin: 0;
+      }
       html, body {
         min-height: 0 !important;
         height: auto !important;
         overflow: visible !important;
         background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
       body > *:not(#directPrintArea):not(#a4PrintArea) { display: none !important; }
       #a4PrintArea { display: none !important; }
@@ -1014,16 +1027,27 @@
         display: block !important;
         position: static !important;
         width: 80mm !important;
-        padding: 4mm !important;
+        padding: 3mm 4mm !important;
         margin: 0 !important;
         background: #ffffff !important;
         color: #000000 !important;
         font-family: 'Courier New', Courier, monospace !important;
-        font-size: 12px !important;
+        font-size: 14.5px !important;
+        font-weight: 700 !important;
         line-height: 1.35 !important;
+        -webkit-font-smoothing: none !important;
       }
-      #directPrintArea .r-line { border-bottom: 1px dashed #000 !important; padding-bottom: 6px !important; margin-bottom: 6px !important; }
-      #directPrintArea .r-row { display: flex !important; justify-content: space-between !important; }
+      #directPrintArea * {
+        color: #000000 !important;
+        font-weight: 700 !important;
+        text-shadow: none !important;
+      }
+      #directPrintArea strong,
+      #directPrintArea b {
+        font-weight: 900 !important;
+      }
+      #directPrintArea .r-line { border-bottom: 1.5px dashed #000000 !important; padding-bottom: 6px !important; margin-bottom: 6px !important; }
+      #directPrintArea .r-row { display: flex !important; justify-content: space-between !important; gap: 6px !important; }
 
       body.printing-a4 #directPrintArea { display: none !important; }
       body.printing-a4 #a4PrintArea {
@@ -6103,6 +6127,39 @@
       return getStoreSegmentNormalized(store) !== 'lanchonete';
     }
 
+    
+    let editingCartItemIndex = null;
+    let currentEditingCartItem = null;
+    window.editCartItem = function editCartItem(idx) {
+      const item = Array.isArray(state.cart) ? state.cart[idx] : null;
+      if (!item) return;
+      const prod = state.products.find(p => p.id === item.productId) || {
+        id: item.productId || ('cart_edit_' + idx),
+        name: item.baseName || item.name || 'Item',
+        desc: '',
+        price: Number(item.unitPrice || 0),
+        addons: Array.isArray(item.addons) ? item.addons : [],
+        comboIncludedItems: Array.isArray(item.comboIncludedItems) ? item.comboIncludedItems : []
+      };
+      editingCartItemIndex = idx;
+      currentEditingCartItem = item;
+      openProductModal(prod.id);
+      try {
+        document.getElementById('pm-obs').value = item.obs || '';
+        currentPmQty = Math.max(1, Number(item.qty || 1));
+        const qtyEl = document.getElementById('pm-qty');
+        if (qtyEl) qtyEl.textContent = String(currentPmQty);
+        const selectedNames = new Set((item.addons || []).map(a => String(a?.name || a || '').trim().toLowerCase()));
+        document.querySelectorAll('#pm-options-area .pm-addon-qty').forEach(el => {
+          const nm = String(el.getAttribute('data-name') || '').trim().toLowerCase();
+          const matched = (item.addons || []).find(a => String(a?.name || a || '').trim().toLowerCase() === nm);
+          const q = matched ? Math.max(1, Number(matched.qty || 1)) : (selectedNames.has(nm) ? 1 : 0);
+          el.textContent = String(q);
+        });
+        if (typeof updatePmTotal === 'function') updatePmTotal();
+      } catch (e) {}
+    };
+
     function openProductModal(prodId) {
       const prod = state.products.find(p => p.id === prodId);
       if (!prod) return;
@@ -6549,15 +6606,25 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       });
       const ex = addons.reduce((s, a) => s + a.price, 0);
       const displayName = selVar ? `${currentProductModal.name} (${selVar.name})` : currentProductModal.name;
-      state.cart.push({
+      const newCartItem = {
         productId: currentProductModal.id,
         baseName: currentProductModal.name,
         name: displayName,
         qty: currentPmQty,
         unitPrice: base + ex,
         addons,
-        obs: document.getElementById('pm-obs').value.trim()
-      });
+        obs: document.getElementById('pm-obs').value.trim(),
+        comboIncludedItems: Array.isArray(currentProductModal.comboIncludedItems)
+          ? JSON.parse(JSON.stringify(currentProductModal.comboIncludedItems))
+          : (Array.isArray(currentEditingCartItem?.comboIncludedItems) ? JSON.parse(JSON.stringify(currentEditingCartItem.comboIncludedItems)) : [])
+      };
+      if (typeof editingCartItemIndex === 'number' && editingCartItemIndex >= 0 && editingCartItemIndex < state.cart.length) {
+        state.cart[editingCartItemIndex] = newCartItem;
+        editingCartItemIndex = null;
+        currentEditingCartItem = null;
+      } else {
+        state.cart.push(newCartItem);
+      }
       closeModal('product-modal');
       saveCartDraft();
       updateCartBadge();
@@ -6645,7 +6712,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                 <button type="button" style="font-size:11px;color:var(--primary);font-weight:700;cursor:pointer;" onclick="toggleCartItemObsEditor(${idx})">${item.obs ? 'Editar Obs' : '+ Obs'}</button>
-                <button type="button" style="font-size:11px;color:var(--text-muted);font-weight:700;cursor:pointer;" onclick="replaceCartItem(${idx})">Trocar</button>
+                <button type="button" style="font-size:11px;color:var(--primary-light);font-weight:700;cursor:pointer;" onclick="editCartItem(${idx})">Editar</button>
                 <button type="button" style="font-size:11px;color:var(--danger);font-weight:700;cursor:pointer;" onclick="removeCartItem(${idx})">Remover</button>
               </div>
             </div>
