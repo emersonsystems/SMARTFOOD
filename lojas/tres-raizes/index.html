@@ -10,16 +10,16 @@
        1. VARIÁVEIS DE TEMA (ESCURO PREMIUM & CLARO SUAVE)
        ========================================================================== */
     :root {
-      --bg: #f6f2ea;
-      --surface: #fffdf8;
-      --surface-2: #eee7da;
-      --surface-3: #e4dac9;
-      --text: #15251c;
-      --text-muted: #566a5e;
-      --border: #dbd2c1;
-      --primary: #b94e22;
-      --primary-hover: #9c3f19;
-      --primary-soft: rgba(185, 78, 34, 0.13);
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef1f7;
+      --surface-3: #e4e9f2;
+      --text: #111827;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --primary-soft: rgba(124, 58, 237, 0.11);
       --success: #10b981;
       --success-hover: #059669;
       --success-soft: rgba(16, 185, 129, 0.13);
@@ -27,23 +27,23 @@
       --danger-soft: rgba(239, 68, 68, 0.13);
       --warning: #f59e0b;
       --warning-soft: rgba(245, 158, 11, 0.15);
-      --shadow-sm: 0 2px 8px rgba(17, 34, 24, 0.06);
-      --shadow: 0 8px 24px rgba(17, 34, 24, 0.10);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
       --radius: 16px;
       --radius-sm: 12px;
     }
 
     html.dark {
-      --bg: #0b1610;
-      --surface: #13231a;
-      --surface-2: #1a3024;
-      --surface-3: #234031;
-      --text: #f6f0e4;
-      --text-muted: #a4b7ab;
-      --border: #254132;
-      --primary: #d46532;
-      --primary-hover: #bc5324;
-      --primary-soft: rgba(212, 101, 50, 0.20);
+      --bg: #090b12;
+      --surface: #121624;
+      --surface-2: #1a2033;
+      --surface-3: #232b42;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #252e45;
+      --primary: #8b5cf6;
+      --primary-hover: #7c3aed;
+      --primary-soft: rgba(139, 92, 246, 0.17);
       --success: #10b981;
       --success-hover: #059669;
       --success-soft: rgba(16, 185, 129, 0.16);
@@ -51,8 +51,8 @@
       --danger-soft: rgba(248, 113, 113, 0.16);
       --warning: #fbbf24;
       --warning-soft: rgba(251, 191, 36, 0.16);
-      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.46);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
     }
 
     /* ==========================================================================
@@ -695,6 +695,59 @@
     .store-banner.has-custom-banner::after {
       background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.08) 55%, rgba(9, 11, 18, 0.35) 100%);
       background-size: auto;
+    }
+
+    /* Tema exclusivo do Cardápio do Cliente — Três Raízes (Painel mantém cores originais) */
+    #client-view,
+    #store-info-modal,
+    #delivery-modal,
+    #product-modal {
+      --bg: #f6f2ea;
+      --surface: #fffdf8;
+      --surface-2: #eee7da;
+      --surface-3: #e4dac9;
+      --text: #15251c;
+      --text-muted: #566a5e;
+      --border: #dbd2c1;
+      --primary: #b94e22;
+      --primary-hover: #9c3f19;
+      --primary-soft: rgba(185, 78, 34, 0.13);
+      --shadow-sm: 0 2px 8px rgba(17, 34, 24, 0.06);
+      --shadow: 0 8px 24px rgba(17, 34, 24, 0.10);
+    }
+    html.dark #client-view,
+    html.dark #store-info-modal,
+    html.dark #delivery-modal,
+    html.dark #product-modal {
+      --bg: #0b1610;
+      --surface: #13231a;
+      --surface-2: #1a3024;
+      --surface-3: #234031;
+      --text: #f6f0e4;
+      --text-muted: #a4b7ab;
+      --border: #254132;
+      --primary: #d46532;
+      --primary-hover: #bc5324;
+      --primary-soft: rgba(212, 101, 50, 0.20);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.46);
+    }
+    body:has(#client-view:not(.hidden)) {
+      background: #f6f2ea;
+    }
+    html.dark body:has(#client-view:not(.hidden)) {
+      background: #0b1610;
+    }
+    html.dark #client-view {
+      background: linear-gradient(180deg, #13231a 0%, #0b1610 55%, #070f0b 100%);
+    }
+    #client-view .store-banner {
+      background: linear-gradient(135deg, #0d1d14 0%, #173324 55%, #244b35 100%);
+    }
+    #client-view .store-banner.has-custom-banner {
+      height: 176px;
+      background-size: 100% auto;
+      background-position: center center;
     }
     .banner-btn {
       position: relative;
