@@ -10,16 +10,16 @@
        1. VARIÁVEIS DE TEMA (ESCURO PREMIUM & CLARO SUAVE)
        ========================================================================== */
     :root {
-      --bg: #fff7ed;
+      --bg: #f4f6fb;
       --surface: #ffffff;
-      --surface-2: #ffedd5;
-      --surface-3: #fed7aa;
-      --text: #2a0f0a;
-      --text-muted: #7c4a3a;
-      --border: #f3d5bd;
-      --primary: #c81e1e;
-      --primary-hover: #9b1c1c;
-      --primary-soft: rgba(200, 30, 30, 0.12);
+      --surface-2: #eef1f7;
+      --surface-3: #e4e9f2;
+      --text: #111827;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --primary-soft: rgba(124, 58, 237, 0.11);
       --success: #10b981;
       --success-hover: #059669;
       --success-soft: rgba(16, 185, 129, 0.13);
@@ -27,23 +27,23 @@
       --danger-soft: rgba(239, 68, 68, 0.13);
       --warning: #f59e0b;
       --warning-soft: rgba(245, 158, 11, 0.15);
-      --shadow-sm: 0 2px 8px rgba(42, 15, 10, 0.06);
-      --shadow: 0 8px 24px rgba(42, 15, 10, 0.10);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
       --radius: 16px;
       --radius-sm: 12px;
     }
 
     html.dark {
-      --bg: #170907;
-      --surface: #26110d;
-      --surface-2: #331711;
-      --surface-3: #431f16;
-      --text: #fff7ed;
-      --text-muted: #d6b8a8;
-      --border: #4d2319;
-      --primary: #f97316;
-      --primary-hover: #ea580c;
-      --primary-soft: rgba(249, 115, 22, 0.20);
+      --bg: #090b12;
+      --surface: #121624;
+      --surface-2: #1a2033;
+      --surface-3: #232b42;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #252e45;
+      --primary: #8b5cf6;
+      --primary-hover: #7c3aed;
+      --primary-soft: rgba(139, 92, 246, 0.17);
       --success: #10b981;
       --success-hover: #059669;
       --success-soft: rgba(16, 185, 129, 0.16);
@@ -51,8 +51,8 @@
       --danger-soft: rgba(248, 113, 113, 0.16);
       --warning: #fbbf24;
       --warning-soft: rgba(251, 191, 36, 0.16);
-      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.30);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
     }
 
     /* ==========================================================================
@@ -199,7 +199,7 @@
       padding: 20px 16px 32px;
       position: relative;
       background:
-        radial-gradient(circle at 15% 15%, rgba(249, 115, 22, 0.18), transparent 42%),
+        radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.16), transparent 42%),
         radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.12), transparent 42%),
         var(--bg);
     }
@@ -234,7 +234,7 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      box-shadow: 0 8px 24px rgba(249, 115, 22, 0.30);
+      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.28);
     }
     .auth-tabs {
       display: grid;
@@ -561,7 +561,7 @@
     .coupon-banner-strip::-webkit-scrollbar { display: none; }
     .coupon-promo-card {
       flex: 1 0 100%;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(249, 115, 22, 0.18) 100%);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(124, 58, 237, 0.16) 100%);
       border: 1px solid rgba(16, 185, 129, 0.45);
       border-radius: 14px;
       padding: 12px 14px;
@@ -671,7 +671,7 @@
     }
     .store-banner {
       height: 136px;
-      background: linear-gradient(135deg, #7f1d1d 0%, #c81e1e 52%, #f97316 100%);
+      background: linear-gradient(135deg, #2e1065 0%, #5b21b6 55%, #7c3aed 100%);
       position: relative;
       padding: 14px 16px;
       display: flex;
@@ -695,6 +695,58 @@
     .store-banner.has-custom-banner::after {
       background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.08) 55%, rgba(9, 11, 18, 0.35) 100%);
       background-size: auto;
+    }
+
+    /* Tema exclusivo do Cardápio do Cliente — Restaurante do Gordinho (Painel mantém cores originais) */
+    #client-view,
+    #store-info-modal,
+    #delivery-modal,
+    #product-modal {
+      --bg: #fff2e2;
+      --surface: #fffaf3;
+      --surface-2: #ffe2bf;
+      --surface-3: #ffd099;
+      --text: #2e1104;
+      --text-muted: #8a4319;
+      --border: #f5b971;
+      --primary: #ea580c;
+      --primary-hover: #c2410c;
+      --primary-soft: rgba(234, 88, 12, 0.14);
+      --shadow-sm: 0 2px 8px rgba(124, 45, 18, 0.08);
+      --shadow: 0 8px 24px rgba(124, 45, 18, 0.14);
+    }
+    html.dark #client-view,
+    html.dark #store-info-modal,
+    html.dark #delivery-modal,
+    html.dark #product-modal {
+      --bg: #2b1104;
+      --surface: #3d1806;
+      --surface-2: #522109;
+      --surface-3: #692b0c;
+      --text: #fff8f0;
+      --text-muted: #f6c79c;
+      --border: #7c3510;
+      --primary: #ff7a00;
+      --primary-hover: #ea580c;
+      --primary-soft: rgba(255, 122, 0, 0.24);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.30);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+    body:has(#client-view:not(.hidden)) {
+      background: #fff2e2;
+    }
+    html.dark body:has(#client-view:not(.hidden)) {
+      background: #2b1104;
+    }
+    html.dark #client-view {
+      background: linear-gradient(180deg, #431a05 0%, #2b1104 45%, #1f0c03 100%);
+    }
+    #client-view .store-banner {
+      background: linear-gradient(135deg, #c81e1e 0%, #ea580c 52%, #ff8c1a 100%);
+    }
+    #client-view .store-banner.has-custom-banner {
+      height: 164px;
+      background-position: center top;
     }
     .banner-btn {
       position: relative;
@@ -1779,7 +1831,7 @@
               <input type="file" id="m-banner-file" accept="image/*" style="flex:1;" onchange="handleBannerUpload(event)" />
               <button type="button" class="btn btn-outline btn-sm" onclick="restoreDefaultBanner()">Remover Banner</button>
             </div>
-            <div id="m-banner-preview" style="margin-top:8px;height:68px;border-radius:10px;border:1px dashed var(--border);background:linear-gradient(135deg,#7f1d1d 0%,#c81e1e 52%,#f97316 100%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;overflow:hidden;">Padrão vermelho/laranja Gordinho (sem banner)</div>
+            <div id="m-banner-preview" style="margin-top:8px;height:68px;border-radius:10px;border:1px dashed var(--border);background:linear-gradient(135deg,#2e1065 0%,#5b21b6 55%,#7c3aed 100%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;overflow:hidden;">Padrão roxo (sem banner)</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Recomendado: imagem horizontal (ex.: 1200×400 px). Otimizada automaticamente ao enviar.</div>
           </div>
 
@@ -4501,7 +4553,7 @@
                 ${(ord.items || []).map(i => {
   const inc = Array.isArray(i.comboIncludedItems) ? i.comboIncludedItems : [];
   const incHtml = inc.length
-    ? inc.map(ci => `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #f97316;background:rgba(249,115,22,.16);color:#ffedd5;border-radius:4px;font-size:11px;font-weight:600;">COMBO: ${ci.qty}x ${ci.name} <span style="opacity:.8;">(R$ 0,00)</span></div>`).join('')
+    ? inc.map(ci => `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #8b5cf6;background:rgba(139,92,246,.14);color:#ddd6fe;border-radius:4px;font-size:11px;font-weight:600;">COMBO: ${ci.qty}x ${ci.name} <span style="opacity:.8;">(R$ 0,00)</span></div>`).join('')
     : '';
   const obsHtml = i.obs
     ? `<div style="margin-top:3px;padding:2px 8px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.15);color:#fde68a;border-radius:4px;font-size:11px;font-weight:600;">OBS: ${i.obs}</div>`
@@ -5281,8 +5333,8 @@
         prev.style.backgroundImage = `url("${state.store.customBanner}")`;
         prev.textContent = '';
       } else {
-        prev.style.backgroundImage = 'linear-gradient(135deg, #7f1d1d 0%, #c81e1e 52%, #f97316 100%)';
-        prev.textContent = 'Padrão vermelho/laranja Gordinho (sem banner)';
+        prev.style.backgroundImage = 'linear-gradient(135deg, #2e1065 0%, #5b21b6 55%, #7c3aed 100%)';
+        prev.textContent = 'Padrão roxo (sem banner)';
       }
     }
     function compressBannerDataUrl(dataUrl, maxWidth = 1200, quality = 0.82) {
@@ -5329,7 +5381,7 @@
       await persistStoreSettings();
       renderStoreHeader();
       if (typeof renderMerchantMenuPreview === 'function') renderMerchantMenuPreview();
-      showToast('Banner removido (padrão vermelho/laranja restaurado)!', 'info');
+      showToast('Banner removido (padrão roxo restaurado)!', 'info');
     }
     function renderMerchantNeighborhoods() {
       document.getElementById('m-neighborhoods-list').innerHTML = state.neighborhoods.map((nb, i) => `
@@ -9866,7 +9918,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       btn.textContent = 'Painel';
       btn.title = 'Acessar painel do lojista';
       btn.setAttribute('aria-label', 'Acessar painel do lojista');
-      btn.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(18,20,26,.88);color:#fff;font-size:12px;font-weight:700;letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px);opacity:.9;';
+      btn.style.cssText = 'position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom, 0px));z-index:45;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(18,20,26,.88);color:#fff;font-size:12px;font-weight:700;letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px);opacity:.9;';
       btn.addEventListener('click', openMerchantPortal);
       document.body.appendChild(btn);
     }
