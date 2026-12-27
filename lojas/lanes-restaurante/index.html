@@ -697,52 +697,52 @@
       background-size: auto;
     }
 
-    /* Tema exclusivo do Cardápio do Cliente — Lanes Restaurante (Painel mantém cores originais) */
+    /* Tema exclusivo do Cardápio do Cliente — Lanes Restaurante Vermelho & Dourado (Painel mantém cores originais) */
     #client-view,
     #store-info-modal,
     #delivery-modal,
     #product-modal {
-      --bg: #f5f7f2;
+      --bg: #fdf8f2;
       --surface: #ffffff;
-      --surface-2: #e9efe6;
-      --surface-3: #dce6d7;
-      --text: #0f2419;
-      --text-muted: #4b6355;
-      --border: #cddbc9;
-      --primary: #0f5c35;
-      --primary-hover: #0a4527;
-      --primary-soft: rgba(15, 92, 53, 0.13);
-      --shadow-sm: 0 2px 8px rgba(10, 40, 24, 0.06);
-      --shadow: 0 8px 24px rgba(10, 40, 24, 0.10);
+      --surface-2: #f8ede0;
+      --surface-3: #f0dec8;
+      --text: #2a120d;
+      --text-muted: #7a5248;
+      --border: #ead5c0;
+      --primary: #b91c1c;
+      --primary-hover: #991b1b;
+      --primary-soft: rgba(185, 28, 28, 0.12);
+      --shadow-sm: 0 2px 8px rgba(120, 20, 20, 0.06);
+      --shadow: 0 8px 24px rgba(120, 20, 20, 0.10);
     }
     html.dark #client-view,
     html.dark #store-info-modal,
     html.dark #delivery-modal,
     html.dark #product-modal {
-      --bg: #071a11;
-      --surface: #0e2a1c;
-      --surface-2: #143826;
-      --surface-3: #1c4a33;
-      --text: #f7f4eb;
-      --text-muted: #a6bfb0;
-      --border: #204d36;
-      --primary: #e0a82e;
-      --primary-hover: #c9921e;
-      --primary-soft: rgba(224, 168, 46, 0.20);
-      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.30);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      --bg: #160908;
+      --surface: #24100e;
+      --surface-2: #311613;
+      --surface-3: #401d19;
+      --text: #fdf7ee;
+      --text-muted: #cfb3a8;
+      --border: #4a231e;
+      --primary: #f5b935;
+      --primary-hover: #dfa11e;
+      --primary-soft: rgba(245, 185, 53, 0.20);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
     }
     body:has(#client-view:not(.hidden)) {
-      background: #f5f7f2;
+      background: #fdf8f2;
     }
     html.dark body:has(#client-view:not(.hidden)) {
-      background: #071a11;
+      background: #160908;
     }
     html.dark #client-view {
-      background: linear-gradient(180deg, #0e2a1c 0%, #071a11 55%, #04110b 100%);
+      background: linear-gradient(180deg, #2b100e 0%, #160908 55%, #0d0504 100%);
     }
     #client-view .store-banner {
-      background: linear-gradient(135deg, #072918 0%, #0f4c2c 55%, #16653b 100%);
+      background: linear-gradient(135deg, #6b0f0f 0%, #a61c1c 55%, #c92a2a 100%);
     }
     #client-view .store-banner.has-custom-banner {
       height: 176px;
