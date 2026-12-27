@@ -687,6 +687,68 @@
       background-size: 16px 16px;
       pointer-events: none;
     }
+    .store-banner.has-custom-banner {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .store-banner.has-custom-banner::after {
+      background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.08) 55%, rgba(9, 11, 18, 0.35) 100%);
+      background-size: auto;
+    }
+
+    /* Tema exclusivo do Cardápio do Cliente — Lanes Restaurante (Painel mantém cores originais) */
+    #client-view,
+    #store-info-modal,
+    #delivery-modal,
+    #product-modal {
+      --bg: #f5f7f2;
+      --surface: #ffffff;
+      --surface-2: #e9efe6;
+      --surface-3: #dce6d7;
+      --text: #0f2419;
+      --text-muted: #4b6355;
+      --border: #cddbc9;
+      --primary: #0f5c35;
+      --primary-hover: #0a4527;
+      --primary-soft: rgba(15, 92, 53, 0.13);
+      --shadow-sm: 0 2px 8px rgba(10, 40, 24, 0.06);
+      --shadow: 0 8px 24px rgba(10, 40, 24, 0.10);
+    }
+    html.dark #client-view,
+    html.dark #store-info-modal,
+    html.dark #delivery-modal,
+    html.dark #product-modal {
+      --bg: #071a11;
+      --surface: #0e2a1c;
+      --surface-2: #143826;
+      --surface-3: #1c4a33;
+      --text: #f7f4eb;
+      --text-muted: #a6bfb0;
+      --border: #204d36;
+      --primary: #e0a82e;
+      --primary-hover: #c9921e;
+      --primary-soft: rgba(224, 168, 46, 0.20);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.30);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+    body:has(#client-view:not(.hidden)) {
+      background: #f5f7f2;
+    }
+    html.dark body:has(#client-view:not(.hidden)) {
+      background: #071a11;
+    }
+    html.dark #client-view {
+      background: linear-gradient(180deg, #0e2a1c 0%, #071a11 55%, #04110b 100%);
+    }
+    #client-view .store-banner {
+      background: linear-gradient(135deg, #072918 0%, #0f4c2c 55%, #16653b 100%);
+    }
+    #client-view .store-banner.has-custom-banner {
+      height: 176px;
+      background-size: 100% auto;
+      background-position: center center;
+    }
     .banner-btn {
       position: relative;
       z-index: 2;
@@ -990,40 +1052,81 @@
     .receipt-preview {
       background: #ffffff;
       color: #000000;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 12px;
-      line-height: 1.35;
+      font-family: 'Consolas', 'DejaVu Sans Mono', 'Courier New', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.4;
       padding: 14px;
       border-radius: 10px;
-      border: 1px dashed #9ca3af;
+      border: 1px dashed #000000;
+      -webkit-font-smoothing: none;
     }
-    .receipt-preview .r-line { border-bottom: 1px dashed #000; padding-bottom: 6px; margin-bottom: 6px; }
+    .receipt-preview * {
+      color: #000000;
+      font-weight: 700;
+    }
+    .receipt-preview .r-line { border-bottom: 1.5px dashed #000000; padding-bottom: 6px; margin-bottom: 6px; }
     .receipt-preview .r-row { display: flex; justify-content: space-between; gap: 8px; }
     #directPrintArea { display: none; }
 
     @media print {
+      @page {
+        size: 80mm auto;
+        margin: 0;
+      }
       html, body {
         min-height: 0 !important;
         height: auto !important;
         overflow: visible !important;
         background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
       body > *:not(#directPrintArea):not(#a4PrintArea) { display: none !important; }
       #a4PrintArea { display: none !important; }
       #directPrintArea {
         display: block !important;
         position: static !important;
-        width: 80mm !important;
-        padding: 4mm !important;
+        width: 78mm !important;
+        max-width: 78mm !important;
+        padding: 1.5mm 1.5mm !important;
         margin: 0 !important;
+        box-sizing: border-box !important;
         background: #ffffff !important;
         color: #000000 !important;
-        font-family: 'Courier New', Courier, monospace !important;
-        font-size: 12px !important;
-        line-height: 1.35 !important;
+        font-family: 'Consolas', 'DejaVu Sans Mono', 'Courier New', monospace !important;
+        font-size: 16.5px !important;
+        font-weight: 700 !important;
+        line-height: 1.4 !important;
+        letter-spacing: 0.2px !important;
+        -webkit-font-smoothing: none !important;
       }
-      #directPrintArea .r-line { border-bottom: 1px dashed #000 !important; padding-bottom: 6px !important; margin-bottom: 6px !important; }
-      #directPrintArea .r-row { display: flex !important; justify-content: space-between !important; }
+      #directPrintArea * {
+        color: #000000 !important;
+        background: transparent !important;
+        font-weight: 700 !important;
+        text-shadow: none !important;
+      }
+      #directPrintArea strong,
+      #directPrintArea b {
+        font-weight: 900 !important;
+      }
+      #directPrintArea .r-line {
+        border-bottom: 1.5px dashed #000000 !important;
+        padding-bottom: 7px !important;
+        margin-bottom: 7px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      #directPrintArea .r-row {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
 
       body.printing-a4 #directPrintArea { display: none !important; }
       body.printing-a4 #a4PrintArea {
@@ -1723,6 +1826,16 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label class="form-label">Banner do Cardápio (Topo)</label>
+            <div class="flex-wrap">
+              <input type="file" id="m-banner-file" accept="image/*" style="flex:1;" onchange="handleBannerUpload(event)" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="restoreDefaultBanner()">Remover Banner</button>
+            </div>
+            <div id="m-banner-preview" style="margin-top:8px;height:68px;border-radius:10px;border:1px dashed var(--border);background:linear-gradient(135deg,#2e1065 0%,#5b21b6 55%,#7c3aed 100%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;overflow:hidden;">Padrão roxo (sem banner)</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Recomendado: imagem horizontal (ex.: 1200×400 px). Otimizada automaticamente ao enviar.</div>
+          </div>
+
           <button type="button" class="btn btn-primary btn-block" onclick="saveMerchantSettings()">Salvar Configurações</button>
         </div>
 
@@ -1803,7 +1916,7 @@
        3. VISÃO DO CLIENTE (CARDÁPIO DIGITAL)
        ======================================================================== -->
   <div id="client-view" class="hidden">
-    <header class="store-banner">
+    <header class="store-banner" id="client-store-banner">
       <button type="button" class="banner-btn icon-only" onclick="toggleTheme()" title="Tema Claro / Escuro">
         <span class="theme-icon-slot"></span>
       </button>
@@ -2801,6 +2914,7 @@
         openTime: '18:00',
         closeTime: '23:30',
         customLogo: null,
+        customBanner: null,
         autoPrintMode: 'on_accept',
         autoWhatsAppOnAccept: true,
         acceptMessageTemplate: 'Olá {nome}! ✅ Seu pedido #{numero} na *{loja}* foi *ACEITO* e já está em preparo! Tempo estimado: {tempo}. Total: {total}. Obrigado pela preferência!',
@@ -4276,7 +4390,7 @@
           `).join('');
 
       host.innerHTML = `
-        <div class="store-banner" style="height:105px;"></div>
+        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="height:105px;${state.store.customBanner ? `background-image:url('${state.store.customBanner}');` : ''}"></div>
         <div class="store-card" style="margin:-40px 12px 12px;">
           <div class="store-logo-wrap">${logoHtml}</div>
           <div class="store-name">${state.store.name}</div>
@@ -4350,26 +4464,39 @@
         );
         const existingInc = Array.isArray(it.comboIncludedItems) ? it.comboIncludedItems : [];
         let merged = existingInc;
+        let fromCatalog = false;
         if (!merged.length && Array.isArray(prod?.comboCatalogItems) && prod.comboCatalogItems.length) {
           merged = prod.comboCatalogItems;
+          fromCatalog = true;
         }
         if (!merged.length && prod && typeof normalizeComboItems === 'function') {
           const txtItems = normalizeComboItems(prod.comboItems);
           if (Array.isArray(txtItems) && txtItems.length) {
             merged = txtItems.map(ti => ({ productId: '', name: ti.name, qty: ti.qty || 1, unitPrice: 0, includedInCombo: true }));
+            fromCatalog = true;
           }
         }
         if (!merged.length) return it;
         const mult = Math.max(1, Number(it.qty || 1));
         return {
           ...it,
-          comboIncludedItems: merged.map(ci => ({
-            productId: ci.productId || ci.id || '',
-            name: ci.name,
-            qty: Math.max(1, Number(ci.qty || 1)) * mult,
-            unitPrice: 0,
-            includedInCombo: true
-          }))
+          comboIncludedItems: merged.map(ci => {
+            const hasBase = ci && Number.isFinite(Number(ci.baseQty)) && Number(ci.baseQty) > 0;
+            const baseQty = hasBase
+              ? Math.max(1, Number(ci.baseQty))
+              : Math.max(1, Number(ci.qty || 1));
+            const finalQty = (fromCatalog || hasBase)
+              ? baseQty * mult
+              : Math.max(1, Number(ci.qty || 1));
+            return {
+              productId: ci.productId || ci.id || '',
+              name: ci.name,
+              baseQty: baseQty,
+              qty: finalQty,
+              unitPrice: 0,
+              includedInCombo: true
+            };
+          })
         };
       });
     }
@@ -4540,38 +4667,57 @@
     function buildReceiptHtml(ord) {
       const orderCode = normalizeOrderNumber(ord);
       const end = ord.deliveryMode === 'pickup'
-        ? '<p><strong>RETIRADA NO BALCÃO</strong></p>'
+        ? `<div style="border:2px solid #000000;padding:5px 6px;margin-top:6px;text-align:center;">
+             <p style="font-weight:900;font-size:17px;letter-spacing:0.5px;">RETIRADA NO BALCÃO</p>
+           </div>`
         : ord.endereco
-          ? `<p><strong>ENTREGA:</strong> ${ord.endereco.rua}, nº ${ord.endereco.numero}</p><p>Bairro: ${ord.endereco.bairro}</p>${ord.endereco.complemento ? `<p>Compl.: ${ord.endereco.complemento}</p>` : ''}${ord.endereco.referencia ? `<p>Ref.: ${ord.endereco.referencia}</p>` : ''}`
-          : `<p>Bairro: ${ord.neighborhood}</p>`;
+          ? `<div style="border:2px solid #000000;padding:5px 6px;margin-top:6px;">
+               <p style="font-weight:900;font-size:16px;text-transform:uppercase;border-bottom:1.5px solid #000000;padding-bottom:2px;margin-bottom:4px;">DADOS DA ENTREGA</p>
+               <p style="font-weight:900;font-size:16px;line-height:1.3;">${ord.endereco.rua}, nº ${ord.endereco.numero}</p>
+               <p style="font-weight:900;font-size:15.5px;">Bairro: ${ord.endereco.bairro}</p>
+               ${ord.endereco.complemento ? `<p style="font-size:15px;"><strong>Compl.:</strong> ${ord.endereco.complemento}</p>` : ''}
+               ${ord.endereco.referencia ? `<p style="font-size:15px;"><strong>Ref.:</strong> ${ord.endereco.referencia}</p>` : ''}
+             </div>`
+          : `<div style="border:2px solid #000000;padding:5px 6px;margin-top:6px;">
+               <p style="font-weight:900;font-size:16px;">Bairro: ${ord.neighborhood}</p>
+             </div>`;
       return `
         <div class="r-line" style="text-align:center;">
-          <p style="font-weight:bold;font-size:14px;text-transform:uppercase;">${state.store.name}</p>
-          <p>${state.store.city}</p><p>WhatsApp: ${formatPhoneDisplay(state.store.whatsapp)}</p>
+          <p style="font-weight:900;font-size:20px;text-transform:uppercase;line-height:1.2;">${state.store.name}</p>
+          <p style="font-size:14px;">${state.store.city}</p>
+          <p style="font-size:14.5px;font-weight:700;">WhatsApp: ${formatPhoneDisplay(state.store.whatsapp)}</p>
         </div>
         <div class="r-line">
-          <p style="font-weight:bold;font-size:13px;">PEDIDO ${orderCode}</p>
-          <p>Data: ${ord.dateStr}</p><p>Cliente: ${ord.customerName}</p><p>Tel: ${formatPhoneDisplay(ord.customerPhone)}</p>${end}
+          <div class="r-row" style="align-items:baseline;">
+            <p style="font-weight:900;font-size:19px;">PEDIDO ${orderCode}</p>
+            <span style="font-size:13px;font-weight:700;">${ord.dateStr}</span>
+          </div>
+          <p style="font-size:15.5px;margin-top:3px;"><strong>Cliente:</strong> ${ord.customerName}</p>
+          <p style="font-size:15.5px;"><strong>Tel:</strong> ${formatPhoneDisplay(ord.customerPhone)}</p>
+          ${end}
         </div>
         <div class="r-line">
-          <p style="font-weight:bold;margin-bottom:4px;">ITENS:</p>
+          <p style="font-weight:900;font-size:16.5px;text-transform:uppercase;border-bottom:2px solid #000000;padding-bottom:3px;margin-bottom:6px;letter-spacing:0.5px;">ITENS DO PEDIDO</p>
           ${(ord.items || []).map(i => `
-            <div style="margin-bottom:4px;">
-              <div class="r-row"><strong>${i.qty}x ${i.name}</strong><strong>${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong></div>
-              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:2px;padding:1px 5px;border-left:3px solid #6d28d9;background:#f3e8ff;color:#3b0764;font-size:10px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
-              ${i.addons?.length ? `<p style="padding-left:6px;font-size:10px;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
-              ${i.obs ? `<p style="margin-top:2px;padding:1px 5px;border-left:3px solid #b45309;background:#fef3c7;color:#451a03;font-size:10px;font-weight:700;">[OBS] ${i.obs}</p>` : ''}
+            <div style="margin-bottom:7px;padding-bottom:5px;border-bottom:1px dashed #000000;">
+              <div class="r-row" style="align-items:flex-start;">
+                <strong style="font-size:16.5px;font-weight:900;flex:1;padding-right:6px;line-height:1.25;">${i.qty}x ${i.name}</strong>
+                <strong style="font-size:16.5px;font-weight:900;white-space:nowrap;">${formatBRL((i.unitPrice || 0) * (i.qty || 1))}</strong>
+              </div>
+              ${(i.comboIncludedItems || []).length ? i.comboIncludedItems.map(ci => `<div class="r-row" style="margin-top:3px;padding:1px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:700;"><span>[COMBO] ${ci.qty}x ${ci.name}</span><span>R$ 0,00</span></div>`).join('') : ''}
+              ${i.addons?.length ? `<p style="padding-left:6px;margin-top:2px;font-size:14.5px;font-weight:700;">+ ${i.addons.map(a => a.name).join(', ')}</p>` : ''}
+              ${i.obs ? `<p style="margin-top:3px;padding:2px 5px;border-left:3px solid #000000;background:transparent;color:#000000;font-size:14.5px;font-weight:900;">[OBS] ${i.obs}</p>` : ''}
             </div>
           `).join('')}
         </div>
         <div class="r-line">
-          <div class="r-row"><span>Subtotal:</span><span>${formatBRL(ord.subtotal)}</span></div>
-          ${Number(ord.discount || 0) > 0 ? `<div class="r-row"><span>Desconto${ord.couponCode ? ' (' + ord.couponCode + ')' : ''}:</span><span>-${formatBRL(ord.discount)}</span></div>` : ''}
-          <div class="r-row"><span>Taxa:</span><span>${ord.deliveryFee === 0 ? 'Grátis' : formatBRL(ord.deliveryFee)}</span></div>
-          <div class="r-row" style="font-weight:bold;font-size:13px;margin-top:4px;"><span>TOTAL:</span><span>${formatBRL(ord.total)}</span></div>
-          <p style="margin-top:4px;">Pagamento: ${ord.paymentMethod}${ord.paymentMethod === 'Dinheiro' && ord.troco ? ' (Troco p/ ' + ord.troco + ')' : ''}</p>
+          <div class="r-row" style="font-size:15.5px;"><span>Subtotal:</span><span>${formatBRL(ord.subtotal)}</span></div>
+          ${Number(ord.discount || 0) > 0 ? `<div class="r-row" style="font-size:15.5px;"><span>Desconto${ord.couponCode ? ' (' + ord.couponCode + ')' : ''}:</span><span>-${formatBRL(ord.discount)}</span></div>` : ''}
+          <div class="r-row" style="font-size:15.5px;"><span>Taxa:</span><span>${ord.deliveryFee === 0 ? 'Grátis' : formatBRL(ord.deliveryFee)}</span></div>
+          <div class="r-row" style="font-weight:900;font-size:20px;margin-top:5px;padding-top:4px;border-top:2px solid #000000;"><span>TOTAL:</span><span>${formatBRL(ord.total)}</span></div>
+          <p style="margin-top:5px;font-size:15.5px;"><strong>Pagamento:</strong> ${ord.paymentMethod}${ord.paymentMethod === 'Dinheiro' && ord.troco ? ' (Troco p/ ' + ord.troco + ')' : ''}</p>
         </div>
-        <div style="text-align:center;font-size:10px;"><p>Obrigado pela preferência!</p><p><strong>SmartFood • E IA Systems</strong></p></div>
+        <div style="text-align:center;font-size:14px;margin-top:6px;"><p>Obrigado pela preferência!</p><p><strong>SmartFood • E IA Systems</strong></p></div>
       `;
     }
     function printOrderAuto(ord, force = false) {
@@ -5132,6 +5278,7 @@
     }
 
     function renderMerchantSettingsForm() {
+      if (typeof updateMerchantBannerPreview === 'function') updateMerchantBannerPreview();
       document.getElementById('m-set-name').value = state.store.name;
       if (document.getElementById('m-set-segment')) document.getElementById('m-set-segment').value = getStoreSegmentNormalized();
       const slug = state.store.slug || slugify(state.store.name);
@@ -5185,6 +5332,63 @@
       await persistStoreSettings();
       renderStoreHeader();
       showToast('Logo padrão restaurada!', 'success');
+    }
+    function updateMerchantBannerPreview() {
+      const prev = document.getElementById('m-banner-preview');
+      if (!prev) return;
+      if (state.store.customBanner) {
+        prev.style.backgroundImage = `url("${state.store.customBanner}")`;
+        prev.textContent = '';
+      } else {
+        prev.style.backgroundImage = 'linear-gradient(135deg, #2e1065 0%, #5b21b6 55%, #7c3aed 100%)';
+        prev.textContent = 'Padrão roxo (sem banner)';
+      }
+    }
+    function compressBannerDataUrl(dataUrl, maxWidth = 1200, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+    function handleBannerUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const optimized = await compressBannerDataUrl(e.target.result);
+        state.store.customBanner = optimized;
+        await persistStoreSettings();
+        renderStoreHeader();
+        if (typeof renderMerchantMenuPreview === 'function') renderMerchantMenuPreview();
+        if (ev.target) ev.target.value = '';
+        showToast('Banner do cardápio atualizado!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+    async function restoreDefaultBanner() {
+      state.store.customBanner = null;
+      const input = document.getElementById('m-banner-file');
+      if (input) input.value = '';
+      await persistStoreSettings();
+      renderStoreHeader();
+      if (typeof renderMerchantMenuPreview === 'function') renderMerchantMenuPreview();
+      showToast('Banner removido (padrão roxo restaurado)!', 'info');
     }
     function renderMerchantNeighborhoods() {
       document.getElementById('m-neighborhoods-list').innerHTML = state.neighborhoods.map((nb, i) => `
@@ -5280,6 +5484,17 @@
       document.getElementById('auth-logo-box').innerHTML = DEFAULT_EIA_SVG;
       document.getElementById('merchant-logo-mini').innerHTML = logoHtml;
       document.getElementById('client-logo-box').innerHTML = logoHtml;
+      const clientBannerEl = document.getElementById('client-store-banner');
+      if (clientBannerEl) {
+        if (state.store.customBanner) {
+          clientBannerEl.classList.add('has-custom-banner');
+          clientBannerEl.style.backgroundImage = `url("${state.store.customBanner}")`;
+        } else {
+          clientBannerEl.classList.remove('has-custom-banner');
+          clientBannerEl.style.backgroundImage = '';
+        }
+      }
+      if (typeof updateMerchantBannerPreview === 'function') updateMerchantBannerPreview();
 
       document.getElementById('merchant-header-title').textContent = state.store.name;
       const effectivelyOpen = isStoreEffectivelyOpen();
@@ -9710,7 +9925,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       btn.textContent = 'Painel';
       btn.title = 'Acessar painel do lojista';
       btn.setAttribute('aria-label', 'Acessar painel do lojista');
-      btn.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(18,20,26,.88);color:#fff;font-size:12px;font-weight:700;letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px);opacity:.9;';
+      btn.style.cssText = 'position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom, 0px));z-index:45;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(18,20,26,.88);color:#fff;font-size:12px;font-weight:700;letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(6px);opacity:.9;';
       btn.addEventListener('click', openMerchantPortal);
       document.body.appendChild(btn);
     }
