@@ -687,6 +687,68 @@
       background-size: 16px 16px;
       pointer-events: none;
     }
+    .store-banner.has-custom-banner {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .store-banner.has-custom-banner::after {
+      background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.08) 55%, rgba(9, 11, 18, 0.35) 100%);
+      background-size: auto;
+    }
+
+    /* Tema exclusivo do Cardápio do Cliente — S.O.S Lanches & Petiscos (Preto, Vermelho & Amarelo Dourado; Painel mantém cores originais) */
+    #client-view,
+    #store-info-modal,
+    #delivery-modal,
+    #product-modal {
+      --bg: #fdf8f3;
+      --surface: #ffffff;
+      --surface-2: #f8ece4;
+      --surface-3: #f0dcd0;
+      --text: #1c1110;
+      --text-muted: #6e4e47;
+      --border: #e6cec0;
+      --primary: #b91c1c;
+      --primary-hover: #991b1b;
+      --primary-soft: rgba(185, 28, 28, 0.13);
+      --shadow-sm: 0 2px 8px rgba(18, 10, 10, 0.06);
+      --shadow: 0 8px 24px rgba(18, 10, 10, 0.11);
+    }
+    html.dark #client-view,
+    html.dark #store-info-modal,
+    html.dark #delivery-modal,
+    html.dark #product-modal {
+      --bg: #120a0a;
+      --surface: #1e1212;
+      --surface-2: #2b1817;
+      --surface-3: #3b201e;
+      --text: #fffaf5;
+      --text-muted: #cbb6ae;
+      --border: #4a2623;
+      --primary: #facc15;
+      --primary-hover: #eab308;
+      --primary-soft: rgba(250, 204, 21, 0.20);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.36);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.54);
+    }
+    body:has(#client-view:not(.hidden)) {
+      background: #fdf8f3;
+    }
+    html.dark body:has(#client-view:not(.hidden)) {
+      background: #120a0a;
+    }
+    html.dark #client-view {
+      background: linear-gradient(180deg, #2b1010 0%, #120a0a 52%, #090505 100%);
+    }
+    #client-view .store-banner {
+      background: linear-gradient(135deg, #1a0b0b 0%, #7f1d1d 55%, #b91c1c 100%);
+    }
+    #client-view .store-banner.has-custom-banner {
+      height: 176px;
+      background-size: 100% auto;
+      background-position: center center;
+    }
     .banner-btn {
       position: relative;
       z-index: 2;
@@ -1764,6 +1826,16 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label class="form-label">Banner do Cardápio (Topo)</label>
+            <div class="flex-wrap">
+              <input type="file" id="m-banner-file" accept="image/*" style="flex:1;" onchange="handleBannerUpload(event)" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="restoreDefaultBanner()">Remover Banner</button>
+            </div>
+            <div id="m-banner-preview" style="margin-top:8px;height:68px;border-radius:10px;border:1px dashed var(--border);background:linear-gradient(135deg,#1a0b0b 0%,#7f1d1d 55%,#b91c1c 100%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;overflow:hidden;">Padrão da loja (sem banner)</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Use imagem horizontal (ex.: 21:9) para aparecer acima da logo no cardápio do cliente.</div>
+          </div>
+
           <button type="button" class="btn btn-primary btn-block" onclick="saveMerchantSettings()">Salvar Configurações</button>
         </div>
 
@@ -1844,7 +1916,7 @@
        3. VISÃO DO CLIENTE (CARDÁPIO DIGITAL)
        ======================================================================== -->
   <div id="client-view" class="hidden">
-    <header class="store-banner">
+    <header class="store-banner" id="client-store-banner">
       <button type="button" class="banner-btn icon-only" onclick="toggleTheme()" title="Tema Claro / Escuro">
         <span class="theme-icon-slot"></span>
       </button>
@@ -2842,6 +2914,7 @@
         openTime: '17:30',
         closeTime: '00:00',
         customLogo: null,
+        customBanner: null,
         autoPrintMode: 'on_accept',
         autoWhatsAppOnAccept: true,
         acceptMessageTemplate: 'Olá {nome}! ✅ Seu pedido #{numero} na *{loja}* foi *ACEITO* e já está em preparo! Tempo estimado: {tempo}. Total: {total}. Obrigado pela preferência!',
@@ -4385,7 +4458,7 @@
           `).join('');
 
       host.innerHTML = `
-        <div class="store-banner" style="height:105px;"></div>
+        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="height:105px;${state.store.customBanner ? `background-image:url('${state.store.customBanner}');` : ''}"></div>
         <div class="store-card" style="margin:-40px 12px 12px;">
           <div class="store-logo-wrap">${logoHtml}</div>
           <div class="store-name">${state.store.name}</div>
@@ -5314,6 +5387,63 @@
       renderStoreHeader();
       showToast('Logo padrão restaurada!', 'success');
     }
+    function updateMerchantBannerPreview() {
+      const prev = document.getElementById('m-banner-preview');
+      if (!prev) return;
+      if (state.store.customBanner) {
+        prev.style.backgroundImage = `url("${state.store.customBanner}")`;
+        prev.textContent = '';
+      } else {
+        prev.style.backgroundImage = 'linear-gradient(135deg, #1a0b0b 0%, #7f1d1d 55%, #b91c1c 100%)';
+        prev.textContent = 'Padrão da loja (sem banner)';
+      }
+    }
+    function compressBannerDataUrl(dataUrl, maxWidth = 1200, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+    function handleBannerUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const optimized = await compressBannerDataUrl(e.target.result);
+        state.store.customBanner = optimized;
+        await persistStoreSettings();
+        renderStoreHeader();
+        if (typeof renderMerchantMenuPreview === 'function') renderMerchantMenuPreview();
+        if (ev.target) ev.target.value = '';
+        showToast('Banner do cardápio atualizado!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+    async function restoreDefaultBanner() {
+      state.store.customBanner = null;
+      const input = document.getElementById('m-banner-file');
+      if (input) input.value = '';
+      await persistStoreSettings();
+      renderStoreHeader();
+      if (typeof renderMerchantMenuPreview === 'function') renderMerchantMenuPreview();
+      showToast('Banner removido!', 'info');
+    }
     function renderMerchantNeighborhoods() {
       document.getElementById('m-neighborhoods-list').innerHTML = state.neighborhoods.map((nb, i) => `
         <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;gap:8px;">
@@ -5408,6 +5538,17 @@
       document.getElementById('auth-logo-box').innerHTML = DEFAULT_EIA_SVG;
       document.getElementById('merchant-logo-mini').innerHTML = logoHtml;
       document.getElementById('client-logo-box').innerHTML = logoHtml;
+      const clientBannerEl = document.getElementById('client-store-banner');
+      if (clientBannerEl) {
+        if (state.store.customBanner) {
+          clientBannerEl.classList.add('has-custom-banner');
+          clientBannerEl.style.backgroundImage = `url("${state.store.customBanner}")`;
+        } else {
+          clientBannerEl.classList.remove('has-custom-banner');
+          clientBannerEl.style.backgroundImage = '';
+        }
+      }
+      if (typeof updateMerchantBannerPreview === 'function') updateMerchantBannerPreview();
 
       document.getElementById('merchant-header-title').textContent = state.store.name;
       const effectivelyOpen = isStoreEffectivelyOpen();
