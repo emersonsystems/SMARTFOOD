@@ -2020,6 +2020,14 @@
         </div>
 
         <div id="checkout-address-fields">
+          <div class="form-group">
+            <label class="form-label" for="c-cep">CEP <span style="font-weight:500;color:var(--text-muted);">(opcional — preenche a rua automaticamente)</span></label>
+            <div class="flex-wrap" style="gap:8px;flex-wrap:nowrap;">
+              <input type="text" id="c-cep" inputmode="numeric" maxlength="9" placeholder="00000-000 (se souber)" style="flex:1;" oninput="onCepInput('c', this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupAddressByCep('c');}" />
+              <button type="button" id="c-cep-btn" class="btn btn-outline btn-sm" style="white-space:nowrap;padding:0 14px;" onclick="lookupAddressByCep('c')">Buscar CEP</button>
+            </div>
+            <div id="c-cep-feedback" style="font-size:11px;margin-top:4px;color:var(--text-muted);"></div>
+          </div>
           <div class="grid-3-1 form-group">
             <div>
               <label class="form-label" for="c-rua">Rua / Logradouro *</label>
@@ -2135,6 +2143,14 @@
         <div class="form-group">
           <label class="form-label" for="p-neighborhood">Bairro padrão</label>
           <select id="p-neighborhood"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="p-cep">CEP <span style="font-weight:500;color:var(--text-muted);">(opcional)</span></label>
+          <div class="flex-wrap" style="gap:8px;flex-wrap:nowrap;">
+            <input type="text" id="p-cep" inputmode="numeric" maxlength="9" placeholder="00000-000 (se souber)" style="flex:1;" oninput="onCepInput('p', this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupAddressByCep('p');}" />
+            <button type="button" id="p-cep-btn" class="btn btn-outline btn-sm" style="white-space:nowrap;padding:0 14px;" onclick="lookupAddressByCep('p')">Buscar CEP</button>
+          </div>
+          <div id="p-cep-feedback" style="font-size:11px;margin-top:4px;color:var(--text-muted);"></div>
         </div>
         <div class="grid-3-1 form-group">
           <div>
@@ -3151,7 +3167,7 @@
 
     let customerForm = {
       name: '', phone: '', neighborhood: 'Virgem Santa',
-      rua: '', numero: '', complemento: '', referencia: '',
+      cep: '', rua: '', numero: '', complemento: '', referencia: '',
       payment: 'Pix', troco: ''
     };
 
@@ -3909,7 +3925,7 @@
         state.visibleCategories = { 'Pratos Principais': true };
         customerForm = {
           name: '', phone: '', neighborhood: 'Virgem Santa',
-          rua: '', numero: '', complemento: '', referencia: '',
+          cep: '', rua: '', numero: '', complemento: '', referencia: '',
           payment: 'Pix', troco: ''
         };
       }
@@ -4196,7 +4212,7 @@
         } else {
           customerForm = {
             name: '', phone: '', neighborhood: (state.neighborhoods[0]?.name || 'Virgem Santa'),
-            rua: '', numero: '', complemento: '', referencia: '',
+            cep: '', rua: '', numero: '', complemento: '', referencia: '',
             payment: 'Pix', troco: ''
           };
         }
@@ -7197,6 +7213,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       sel.value = customerForm.neighborhood;
       document.getElementById('c-name').value = customerForm.name || '';
       document.getElementById('c-phone').value = customerForm.phone || '';
+      if (document.getElementById('c-cep')) document.getElementById('c-cep').value = customerForm.cep || '';
       document.getElementById('c-rua').value = customerForm.rua || '';
       document.getElementById('c-numero').value = customerForm.numero || '';
       document.getElementById('c-complemento').value = customerForm.complemento || '';
@@ -7211,6 +7228,125 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     function updateCustomerField(field, value) {
       customerForm[field] = value;
       safeStorage.setItem(getCustomerFormKey(), JSON.stringify(customerForm));
+    }
+    function formatCepDisplay(raw) {
+      const d = String(raw || '').replace(/\D/g, '').slice(0, 8);
+      return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+    }
+    function matchStoreNeighborhoodByName(bairroApi) {
+      const norm = (s) => String(s || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const target = norm(bairroApi);
+      if (!target || !Array.isArray(state.neighborhoods)) return null;
+      const list = state.neighborhoods.filter(n => n && !n.isPickup && !String(n.name || '').toLowerCase().includes('retirada'));
+      const exact = list.find(n => norm(n.name) === target);
+      if (exact) return exact;
+      const partial = list.find(n => {
+        const nm = norm(n.name);
+        return nm.length >= 4 && (nm.includes(target) || target.includes(nm));
+      });
+      return partial || null;
+    }
+    function onCepInput(prefix, rawVal) {
+      const formatted = formatCepDisplay(rawVal);
+      const inp = document.getElementById(`${prefix}-cep`);
+      if (inp && inp.value !== formatted) inp.value = formatted;
+      if (prefix === 'c') updateCustomerField('cep', formatted);
+      const digits = formatted.replace(/\D/g, '');
+      const fbEl = document.getElementById(`${prefix}-cep-feedback`);
+      if (digits.length === 0 && fbEl) fbEl.textContent = '';
+      if (digits.length === 8) {
+        lookupAddressByCep(prefix);
+      }
+    }
+    async function lookupAddressByCep(prefix = 'c') {
+      const inp = document.getElementById(`${prefix}-cep`);
+      const btn = document.getElementById(`${prefix}-cep-btn`);
+      const fbEl = document.getElementById(`${prefix}-cep-feedback`);
+      const digits = String(inp?.value || '').replace(/\D/g, '');
+      if (digits.length !== 8) {
+        if (fbEl) {
+          fbEl.style.color = 'var(--warning)';
+          fbEl.textContent = 'Digite os 8 números do CEP (ou deixe em branco e preencha a rua manualmente).';
+        }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Buscando...'; }
+      if (fbEl) { fbEl.style.color = 'var(--text-muted)'; fbEl.textContent = 'Consultando CEP...'; }
+
+      let found = null;
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.erro) {
+            found = {
+              rua: data.logradouro || '',
+              bairro: data.bairro || '',
+              complemento: data.complemento || '',
+              cidade: data.localidade || ''
+            };
+          }
+        }
+      } catch {}
+
+      if (!found) {
+        try {
+          const res2 = await fetch(`https://brasilapi.com.br/api/cep/v1/${digits}`);
+          if (res2.ok) {
+            const data2 = await res2.json();
+            if (data2 && (data2.street || data2.neighborhood)) {
+              found = {
+                rua: data2.street || '',
+                bairro: data2.neighborhood || '',
+                complemento: '',
+                cidade: data2.city || ''
+              };
+            }
+          }
+        } catch {}
+      }
+
+      if (btn) { btn.disabled = false; btn.textContent = 'Buscar CEP'; }
+
+      if (!found) {
+        if (fbEl) {
+          fbEl.style.color = 'var(--danger)';
+          fbEl.textContent = 'CEP não encontrado. Sem problemas — digite sua rua e bairro normalmente.';
+        }
+        return;
+      }
+
+      const ruaEl = document.getElementById(`${prefix}-rua`);
+      const compEl = document.getElementById(`${prefix}-complemento`);
+      const numEl = document.getElementById(`${prefix}-numero`);
+      const nbSel = document.getElementById(`${prefix}-neighborhood`);
+
+      if (found.rua && ruaEl) {
+        ruaEl.value = found.rua;
+        if (prefix === 'c') updateCustomerField('rua', found.rua);
+      }
+      if (found.complemento && compEl && !compEl.value.trim()) {
+        compEl.value = found.complemento;
+        if (prefix === 'c') updateCustomerField('complemento', found.complemento);
+      }
+
+      const matchedNb = matchStoreNeighborhoodByName(found.bairro);
+      if (matchedNb && nbSel) {
+        nbSel.value = matchedNb.name;
+        if (prefix === 'c') onCheckoutNeighborhoodChange(matchedNb.name);
+        if (fbEl) {
+          fbEl.style.color = 'var(--success)';
+          fbEl.textContent = `Endereço encontrado! Bairro selecionado: ${matchedNb.name}. Informe o número.`;
+        }
+      } else if (fbEl) {
+        fbEl.style.color = 'var(--success)';
+        fbEl.textContent = found.rua
+          ? `Rua preenchida${found.bairro ? ' (' + found.bairro + ')' : ''}! Confira o bairro acima e informe o número.`
+          : `CEP encontrado${found.bairro ? ' (' + found.bairro + ')' : ''}! Preencha a rua e o número.`;
+      }
+      if (numEl) numEl.focus();
     }
     function onCheckoutNeighborhoodChange(nbName) {
       customerForm.neighborhood = nbName;
@@ -7724,6 +7860,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       }
       if (document.getElementById('p-name')) document.getElementById('p-name').value = customerForm.name || '';
       if (document.getElementById('p-phone')) document.getElementById('p-phone').value = customerForm.phone || '';
+      if (document.getElementById('p-cep')) document.getElementById('p-cep').value = customerForm.cep || '';
       if (document.getElementById('p-rua')) document.getElementById('p-rua').value = customerForm.rua || '';
       if (document.getElementById('p-numero')) document.getElementById('p-numero').value = customerForm.numero || '';
       if (document.getElementById('p-complemento')) document.getElementById('p-complemento').value = customerForm.complemento || '';
@@ -7947,6 +8084,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       customerForm.name = (document.getElementById('p-name')?.value || '').trim();
       customerForm.phone = (document.getElementById('p-phone')?.value || '').trim();
       customerForm.neighborhood = document.getElementById('p-neighborhood')?.value || customerForm.neighborhood;
+      customerForm.cep = (document.getElementById('p-cep')?.value || '').trim();
       customerForm.rua = (document.getElementById('p-rua')?.value || '').trim();
       customerForm.numero = (document.getElementById('p-numero')?.value || '').trim();
       customerForm.complemento = (document.getElementById('p-complemento')?.value || '').trim();
@@ -7982,7 +8120,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const defNb = (state.neighborhoods && state.neighborhoods[0]) ? state.neighborhoods[0].name : 'Virgem Santa';
       customerForm = {
         name: '', phone: '', neighborhood: defNb,
-        rua: '', numero: '', complemento: '', referencia: '',
+        cep: '', rua: '', numero: '', complemento: '', referencia: '',
         payment: 'Pix', troco: ''
       };
       safeStorage.removeItem(getCustomerFormKey());
