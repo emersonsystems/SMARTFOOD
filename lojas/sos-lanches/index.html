@@ -2924,11 +2924,73 @@
 
     function getDefaultNeighborhoods() {
       return [
-        { name: 'Virgem Santa', fee: 5.00, time: '25-35 min' },
-        { name: 'Aroeira', fee: 6.00, time: '30-40 min' },
-        { name: 'Centro', fee: 8.00, time: '35-45 min' },
-        { name: 'Retirada no Balcão', fee: 0.00, time: '15-20 min', isPickup: true }
+        { name: "Água Maravilhosa", fee: 10.00, time: '35-50 min' },
+        { name: "Área de Entrega 10", fee: 8.99, time: '30-45 min' },
+        { name: "Área de Entrega 11", fee: 9.99, time: '35-50 min' },
+        { name: "Área de Entrega 12", fee: 10.99, time: '35-50 min' },
+        { name: "Aroeira", fee: 5.00, time: '25-35 min' },
+        { name: "Bairro da Glória", fee: 8.00, time: '30-45 min' },
+        { name: "Barra", fee: 8.00, time: '30-45 min' },
+        { name: "Bela Vista", fee: 6.00, time: '25-35 min' },
+        { name: "Bosque Azul", fee: 10.00, time: '35-50 min' },
+        { name: "Botafogo", fee: 3.00, time: '20-30 min' },
+        { name: "Cajueiro", fee: 8.00, time: '30-45 min' },
+        { name: "Campo do Oeste", fee: 6.00, time: '25-35 min' },
+        { name: "Cancela Preta", fee: 10.00, time: '35-50 min' },
+        { name: "Cavaleiros", fee: 10.00, time: '35-50 min' },
+        { name: "Centro", fee: 8.00, time: '30-45 min' },
+        { name: "Córrego da Pedra", fee: 10.00, time: '35-50 min' },
+        { name: "Costa do Sol", fee: 8.00, time: '30-45 min' },
+        { name: "Fronteira", fee: 8.00, time: '30-45 min' },
+        { name: "Granja dos Cavaleiros", fee: 10.00, time: '35-50 min' },
+        { name: "Imbetiba", fee: 10.00, time: '35-50 min' },
+        { name: "Jardim Vitória", fee: 6.00, time: '25-35 min' },
+        { name: "Malvinas", fee: 2.50, time: '20-30 min' },
+        { name: "Miramar", fee: 5.00, time: '25-35 min' },
+        { name: "Morro Santana 4", fee: 5.00, time: '25-35 min' },
+        { name: "Morro São Jorge", fee: 5.00, time: '25-35 min' },
+        { name: "Nova Holanda", fee: 6.00, time: '25-35 min' },
+        { name: "Nova Macaé", fee: 5.00, time: '25-35 min' },
+        { name: "Novo Horizonte", fee: 8.00, time: '30-45 min' },
+        { name: "Piracema", fee: 8.00, time: '30-45 min' },
+        { name: "Praia Campista", fee: 8.00, time: '30-45 min' },
+        { name: "Sol y Mar", fee: 6.00, time: '25-35 min' },
+        { name: "Vale Encantado", fee: 10.00, time: '35-50 min' },
+        { name: "Virgem Santa", fee: 8.00, time: '30-45 min' },
+        { name: "Visconde", fee: 6.00, time: '25-35 min' },
+        { name: "Vista Alegre", fee: 3.00, time: '20-30 min' },
+        { name: "Retirada no Balcão", fee: 0.00, time: '15-20 min', isPickup: true }
       ];
+    }
+    async function ensureSosNeighborhoodsSynced(lojaId) {
+      if (!lojaId || lojaId === 'local_default') return;
+      const syncKey = 'sf_sos_neighborhoods_v1_' + lojaId;
+      if (window.__sfSosNbSyncing?.[lojaId]) return;
+      const defaults = getDefaultNeighborhoods();
+      if (Array.isArray(state.neighborhoods) && state.neighborhoods.length >= 25) {
+        try { safeStorage.setItem(syncKey, '1'); } catch {}
+        return;
+      }
+      if (safeStorage.getItem(syncKey) === '1') return;
+      window.__sfSosNbSyncing = window.__sfSosNbSyncing || {};
+      window.__sfSosNbSyncing[lojaId] = true;
+      try {
+        state.neighborhoods = defaults;
+        if (fb && fbDb && state.currentUser && state.currentUser.uid === lojaId) {
+          await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), {
+            neighborhoods: state.neighborhoods,
+            updatedAt: Date.now()
+          }, { merge: true });
+          try { safeStorage.setItem(syncKey, '1'); } catch {}
+        }
+        saveLocalBackup();
+        renderMerchantNeighborhoods();
+        hydrateCheckoutForm();
+      } catch (err) {
+        console.warn('ensureSosNeighborhoodsSynced:', err);
+      } finally {
+        window.__sfSosNbSyncing[lojaId] = false;
+      }
     }
 
     const SOS_DEFAULT_CATEGORIES = ["Hambúrgueres", "Hot-Dog", "Batata Recheada", "Petiscos", "Bebidas", "Adicionais"];
@@ -3862,6 +3924,9 @@
           if (Array.isArray(d.categoryOrder)) state.categoryOrder = d.categoryOrder;
           if (d.visibleCategories && typeof d.visibleCategories === 'object') state.visibleCategories = { ...state.visibleCategories, ...d.visibleCategories };
           renderAllUI();
+          if (state.currentUser && state.currentUser.uid === lojaId) {
+            ensureSosNeighborhoodsSynced(lojaId);
+          }
         }
       }, () => {});
 
