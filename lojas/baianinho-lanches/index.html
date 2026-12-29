@@ -2299,6 +2299,28 @@
     </div>
   </div>
 
+  <!-- Modal Vincular Adicionais à Categoria -->
+  <div class="modal-backdrop" id="category-addons-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong style="font-size:16px;" id="ca-modal-title">Adicionais da Categoria</strong>
+        <button type="button" onclick="closeModal('category-addons-modal')">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+          Marque os itens da categoria <strong>Adicionais</strong> que devem aparecer ao abrir os produtos desta categoria.
+        </div>
+        <div id="ca-modal-list" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:6px;"></div>
+        <div class="flex-wrap" style="justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('category-addons-modal')">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveCategoryAddonsModal()">Salvar Vínculos</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Licença -->
   <div class="modal-backdrop" id="license-modal">
     <div class="modal-box">
@@ -2508,17 +2530,9 @@
           </div>
           <div id="pe-variants-list"></div>
         </div>
-        <div class="form-group" style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
-          <label class="form-label" style="margin-bottom:6px;">Exibir como complemento / acompanhamento / salada nas categorias:</label>
-          <div id="pe-addon-target-categories" class="flex-wrap" style="gap:8px;"></div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Se nenhuma for marcada, o item não será puxado automaticamente dentro de outros pratos.</div>
-        </div>
-        <div class="form-group">
-          <div class="flex-between" style="margin-bottom:6px;">
-            <label class="form-label" style="margin:0;">Adicionais / Complementos</label>
-            <button type="button" class="btn btn-outline btn-sm" onclick="addEditorAddonRow()">+ Adicionar</button>
-          </div>
-          <div id="pe-addons-list"></div>
+        <div class="card" style="padding:10px 12px;background:var(--surface-2);border:1px solid var(--border);">
+          <div style="font-size:12px;font-weight:700;color:var(--text);">Adicionais por categoria</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Os adicionais deste item são vinculados diretamente na aba <strong>Produtos &gt; Categorias</strong> (categoria <strong>Adicionais</strong>).</div>
         </div>
       </div>
       <div class="modal-foot">
@@ -3873,6 +3887,7 @@
         normalizeProductCategories();
         if (state.currentUser && state.currentUser.uid === lojaId) {
           ensureBaianinhoCleanProductNamesSynced(lojaId);
+          ensureBaianinhoAdicionaisCategorySynced(lojaId);
         }
         renderCatalog();
         renderPromos();
@@ -5314,8 +5329,8 @@
         extraProteinPrice: isSnackSegment() ? 0 : Math.max(0, parseFloat(document.getElementById('pe-extra-protein-price')?.value || '0') || 0),
         photo: currentEditorPhoto,
         variants,
-        addons,
-        addonTargetCategories: Array.from(document.querySelectorAll('.pe-target-cat-cb:checked')).map(cb => cb.value),
+        addons: (existing?.addons || []),
+        addonTargetCategories: (existing?.addonTargetCategories || []),
         showInMenu: !!document.getElementById('pe-show-in-menu')?.checked,
         featured: !!document.getElementById('pe-featured')?.checked,
         upsell: !!document.getElementById('pe-upsell')?.checked,
@@ -6790,6 +6805,15 @@
       }
 
       const baseAddons = Array.isArray(prod.addons) ? [...prod.addons] : [];
+      const linkedCatAddons = getCategoryLinkedAddons(prod.category).map(it => ({
+        name: stripLeadingItemNumber(it.name),
+        price: Number(it.price || 0),
+        disabled: it.active === false || isProductSoldOut(it),
+        reason: it.active === false ? 'Pausado' : 'Esgotado'
+      }));
+      if (linkedCatAddons.length) {
+        baseAddons.splice(0, baseAddons.length, ...linkedCatAddons);
+      }
       const existingAddonNames = new Set(baseAddons.map(x => String(x?.name || '').trim().toLowerCase()));
       const prodCatLow = String(prod?.category || 'Pratos Principais').trim().toLowerCase();
       const isSnackDish = (isSnackSegment())
@@ -9309,6 +9333,257 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       openModal('category-manager-modal');
     }
 
+    const BAIANINHO_DEFAULT_ADDONS = [
+      { id: 'baianinho_ad_carne', name: 'Carne', price: 5.00, desc: 'Adicional de carne' },
+      { id: 'baianinho_ad_picanha', name: 'Picanha', price: 8.00, desc: 'Adicional de picanha' },
+      { id: 'baianinho_ad_frango', name: 'Frango', price: 7.00, desc: 'Adicional de frango' },
+      { id: 'baianinho_ad_bacon', name: 'Bacon', price: 7.00, desc: 'Adicional de bacon' },
+      { id: 'baianinho_ad_calabresa', name: 'Calabresa', price: 7.00, desc: 'Adicional de calabresa' },
+      { id: 'baianinho_ad_queijo', name: 'Queijo', price: 5.00, desc: 'Adicional de queijo' },
+      { id: 'baianinho_ad_presunto', name: 'Presunto', price: 5.00, desc: 'Adicional de presunto' },
+      { id: 'baianinho_ad_cheddar', name: 'Cheddar', price: 7.00, desc: 'Adicional de cheddar' },
+      { id: 'baianinho_ad_catupiry', name: 'Catupiry', price: 7.00, desc: 'Adicional de catupiry' },
+      { id: 'baianinho_ad_ovo', name: 'Ovo', price: 4.00, desc: 'Adicional de ovo' },
+      { id: 'baianinho_ad_queijo_ralado', name: 'Queijo Ralado', price: 10.00, desc: 'Adicional de queijo ralado' }
+    ];
+
+    function normCatLookupKey(v) {
+      return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    }
+
+    function getAddonCategoryItems() {
+      return (Array.isArray(state.products) ? state.products : []).filter(p =>
+        p && normCatLookupKey(p.category) === 'adicionais'
+      );
+    }
+
+    function getCategoryAddonLinksMap() {
+      return (state.store && typeof state.store.categoryAddonLinks === 'object' && state.store.categoryAddonLinks)
+        ? state.store.categoryAddonLinks
+        : {};
+    }
+
+    function getCategoryLinkedAddons(catName) {
+      const targetKey = normCatLookupKey(catName);
+      if (!targetKey || targetKey === 'adicionais') return [];
+      const addonItems = getAddonCategoryItems();
+      const map = getCategoryAddonLinksMap();
+      const linkedIds = Array.isArray(map[catName])
+        ? map[catName]
+        : (Array.isArray(map[targetKey]) ? map[targetKey] : null);
+
+      if (Array.isArray(linkedIds)) {
+        const idSet = new Set(linkedIds.map(String));
+        return addonItems.filter(it => idSet.has(String(it.id)) || idSet.has(normCatLookupKey(it.name)));
+      }
+      return addonItems.filter(it =>
+        Array.isArray(it.addonTargetCategories) &&
+        it.addonTargetCategories.some(c => normCatLookupKey(c) === targetKey)
+      );
+    }
+
+    let __editingAddonCategoryName = '';
+    function openCategoryAddonsModal(catName) {
+      __editingAddonCategoryName = catName;
+      const titleEl = document.getElementById('ca-modal-title');
+      const listEl = document.getElementById('ca-modal-list');
+      if (titleEl) titleEl.textContent = `Adicionais — ${catName}`;
+      const addonItems = getAddonCategoryItems();
+      const linked = getCategoryLinkedAddons(catName);
+      const selectedIds = new Set(linked.map(it => String(it.id)));
+
+      if (!addonItems.length) {
+        if (listEl) listEl.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Nenhum item cadastrado na categoria <strong>Adicionais</strong> ainda.</div>';
+      } else {
+        if (listEl) {
+          listEl.innerHTML = addonItems.map(it => {
+            const checked = selectedIds.has(String(it.id));
+            return `
+              <label class="card flex-between" style="padding:8px 12px;cursor:pointer;margin:0;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <input type="checkbox" class="ca-addon-cb" value="${String(it.id)}" ${checked ? 'checked' : ''} style="width:16px;height:16px;" />
+                  <div>
+                    <strong style="font-size:13px;">${stripLeadingItemNumber(it.name)}</strong>
+                    <div style="font-size:11px;color:var(--text-muted);">${it.desc || 'Adicional'}</div>
+                  </div>
+                </div>
+                <strong style="color:var(--primary);font-size:13px;">+${formatBRL(it.price || 0)}</strong>
+              </label>
+            `;
+          }).join('');
+        }
+      }
+      openModal('category-addons-modal');
+    }
+
+    async function saveCategoryAddonsModal() {
+      const catName = __editingAddonCategoryName;
+      if (!catName) return;
+      const checkedIds = Array.from(document.querySelectorAll('.ca-addon-cb:checked')).map(cb => String(cb.value));
+      state.store.categoryAddonLinks = {
+        ...(state.store.categoryAddonLinks || {}),
+        [catName]: checkedIds
+      };
+      const idSet = new Set(checkedIds);
+      const targetKey = normCatLookupKey(catName);
+      const updatedItems = [];
+      (state.products || []).forEach(it => {
+        if (!it || normCatLookupKey(it.category) !== 'adicionais') return;
+        const prevTargets = Array.isArray(it.addonTargetCategories) ? it.addonTargetCategories : [];
+        const filtered = prevTargets.filter(c => normCatLookupKey(c) !== targetKey);
+        if (idSet.has(String(it.id))) filtered.push(catName);
+        it.addonTargetCategories = filtered;
+        updatedItems.push(it);
+      });
+
+      markStoreDirty('store', 'products');
+      saveLocalBackup();
+      if (fb && fbDb && state.activeLojaId && state.activeLojaId !== 'local_default') {
+        try {
+          await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId), {
+            categoryAddonLinks: state.store.categoryAddonLinks,
+            updatedAt: Date.now()
+          }, { merge: true });
+          await Promise.all(updatedItems.map(it =>
+            fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'produtos', it.id), {
+              addonTargetCategories: it.addonTargetCategories
+            }, { merge: true })
+          ));
+        } catch (err) {
+          console.warn('saveCategoryAddonsModal sync:', err);
+        }
+      }
+      closeModal('category-addons-modal');
+      renderCategoryManagerList();
+      showToast(`Adicionais vinculados à categoria "${catName}"!`, 'success');
+    }
+
+    async function ensureBaianinhoAdicionaisCategorySynced(lojaId) {
+      if (!lojaId || lojaId === 'local_default') return;
+      const syncKey = 'sf_baianinho_adicionais_v1_' + lojaId;
+      if (window.__sfBaianinhoAdSyncing?.[lojaId]) return;
+      const hasCat = Array.isArray(state.customCategories) && state.customCategories.some(c => normCatLookupKey(c) === 'adicionais');
+      const existingAddons = getAddonCategoryItems();
+      if (hasCat && existingAddons.length >= 10 && safeStorage.getItem(syncKey) === '1') return;
+      window.__sfBaianinhoAdSyncing = window.__sfBaianinhoAdSyncing || {};
+      window.__sfBaianinhoAdSyncing[lojaId] = true;
+      try {
+        if (!Array.isArray(state.customCategories)) state.customCategories = [];
+        if (!state.customCategories.some(c => normCatLookupKey(c) === 'adicionais')) {
+          state.customCategories.push('Adicionais');
+        }
+        if (!Array.isArray(state.categoryOrder)) state.categoryOrder = [...state.customCategories];
+        if (!state.categoryOrder.some(c => normCatLookupKey(c) === 'adicionais')) {
+          state.categoryOrder.push('Adicionais');
+        }
+        state.visibleCategories = { ...(state.visibleCategories || {}), Adicionais: false };
+
+        const byName = new Map();
+        getAddonCategoryItems().forEach(it => byName.set(normCatLookupKey(it.name), it));
+        const toUpsert = [];
+        const linksMap = { ...(state.store.categoryAddonLinks || {}) };
+
+        (state.products || []).forEach(p => {
+          if (!p || normCatLookupKey(p.category) === 'adicionais') return;
+          if (!Array.isArray(p.addons) || !p.addons.length) return;
+          const catKey = p.category || 'Geral';
+          const catIds = new Set(Array.isArray(linksMap[catKey]) ? linksMap[catKey].map(String) : []);
+          p.addons.forEach(a => {
+            const cleanName = stripLeadingItemNumber(a?.name || '');
+            const k = normCatLookupKey(cleanName);
+            if (!k) return;
+            let item = byName.get(k);
+            if (!item) {
+              item = {
+                id: 'ad_' + k.replace(/[^a-z0-9]+/g, '_'),
+                name: cleanName,
+                category: 'Adicionais',
+                emoji: '➕',
+                price: Number(a?.price || 0),
+                promoPrice: null,
+                desc: 'Adicional da categoria Adicionais',
+                freeProteins: 0,
+                extraProteinPrice: 0,
+                photo: null,
+                variants: [],
+                addons: [],
+                addonTargetCategories: [catKey],
+                showInMenu: false,
+                featured: false,
+                upsell: false,
+                active: true,
+                sortOrder: byName.size
+              };
+              byName.set(k, item);
+              state.products.push(item);
+              toUpsert.push(item);
+            } else {
+              const prevT = Array.isArray(item.addonTargetCategories) ? item.addonTargetCategories : [];
+              if (!prevT.some(c => normCatLookupKey(c) === normCatLookupKey(catKey))) {
+                item.addonTargetCategories = [...prevT, catKey];
+                toUpsert.push(item);
+              }
+            }
+            catIds.add(String(item.id));
+          });
+          linksMap[catKey] = Array.from(catIds);
+        });
+
+        BAIANINHO_DEFAULT_ADDONS.forEach((def, i) => {
+          const k = normCatLookupKey(def.name);
+          if (!byName.has(k)) {
+            const item = {
+              id: def.id,
+              name: def.name,
+              category: 'Adicionais',
+              emoji: '➕',
+              price: def.price,
+              promoPrice: null,
+              desc: def.desc,
+              freeProteins: 0,
+              extraProteinPrice: 0,
+              photo: null,
+              variants: [],
+              addons: [],
+              addonTargetCategories: [],
+              showInMenu: false,
+              featured: false,
+              upsell: false,
+              active: true,
+              sortOrder: 100 + i
+            };
+            byName.set(k, item);
+            state.products.push(item);
+            toUpsert.push(item);
+          }
+        });
+
+        state.store.categoryAddonLinks = linksMap;
+
+        if (fb && fbDb && state.currentUser && state.currentUser.uid === lojaId) {
+          await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), {
+            customCategories: state.customCategories,
+            categoryOrder: state.categoryOrder,
+            visibleCategories: state.visibleCategories,
+            categoryAddonLinks: state.store.categoryAddonLinks,
+            updatedAt: Date.now()
+          }, { merge: true });
+          if (toUpsert.length) {
+            await Promise.all(toUpsert.map(it =>
+              fb.setDoc(fb.doc(fbDb, 'lojas', lojaId, 'produtos', it.id), it, { merge: true })
+            ));
+          }
+          try { safeStorage.setItem(syncKey, '1'); } catch {}
+        }
+        saveLocalBackup();
+        renderAllUI();
+      } catch (err) {
+        console.warn('ensureBaianinhoAdicionaisCategorySynced:', err);
+      } finally {
+        window.__sfBaianinhoAdSyncing[lojaId] = false;
+      }
+    }
+
     function renderCategoryManagerList() {
       const box = document.getElementById('category-manager-list');
       if (!box) return;
@@ -9330,6 +9605,9 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
             <div class="flex-wrap" style="gap:6px;">
               <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;${isFirst ? 'opacity:0.4;pointer-events:none;' : ''}" onclick="moveCategoryOrder(${idx}, -1)" title="Subir">▲</button>
               <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;${isLast ? 'opacity:0.4;pointer-events:none;' : ''}" onclick="moveCategoryOrder(${idx}, 1)" title="Descer">▼</button>
+              ${String(cat || '').trim().toLowerCase() !== 'adicionais'
+                ? `<button type="button" class="btn btn-outline btn-sm" onclick="openCategoryAddonsModal('${safeCat}')">Adicionais${getCategoryLinkedAddons(cat).length ? ` (${getCategoryLinkedAddons(cat).length})` : ''}</button>`
+                : ''}
               <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;">
                 <input type="checkbox" ${vis ? 'checked' : ''} style="width:15px;height:15px;" onchange="toggleCategoryMenuVisibility('${safeCat}', this.checked)" />
                 No cardápio
