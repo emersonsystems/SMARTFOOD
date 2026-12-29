@@ -2315,12 +2315,23 @@
   <div class="modal-backdrop" id="delivery-modal">
     <div class="modal-box">
       <div class="modal-head">
-        <strong style="font-size:16px;">Selecione seu Bairro</strong>
+        <strong style="font-size:16px;">Taxa e Tempo de Entrega</strong>
         <button type="button" onclick="closeModal('delivery-modal')">
           <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div class="modal-body" id="delivery-modal-list"></div>
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="d-cep">Buscar por CEP <span style="font-weight:500;color:var(--text-muted);">(opcional)</span></label>
+          <div class="flex-wrap" style="gap:8px;flex-wrap:nowrap;">
+            <input type="text" id="d-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" style="flex:1;" oninput="onDeliveryCepInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupDeliveryCep();}" />
+            <button type="button" id="d-cep-btn" class="btn btn-primary btn-sm" style="white-space:nowrap;padding:0 14px;" onclick="lookupDeliveryCep()">Buscar CEP</button>
+          </div>
+          <div id="d-cep-feedback" style="font-size:12px;margin-top:6px;"></div>
+        </div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">Ou selecione seu bairro na lista</div>
+        <div id="delivery-modal-list"></div>
+      </div>
     </div>
   </div>
 
@@ -3300,6 +3311,29 @@
       if (!d) return '';
       return d.length <= 11 ? '55' + d : d;
     }
+    window.__sfWhatsAppWindow = window.__sfWhatsAppWindow || null;
+    function openWhatsAppSmart(rawPhone, message = '') {
+      const wa = normalizeWhatsAppNumber(rawPhone);
+      if (!wa) return null;
+      const encoded = encodeURIComponent(String(message || ''));
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      const url = isMobile
+        ? `https://wa.me/${wa}?text=${encoded}`
+        : `https://web.whatsapp.com/send?phone=${wa}&text=${encoded}`;
+      try {
+        if (window.__sfWhatsAppWindow && !window.__sfWhatsAppWindow.closed) {
+          window.__sfWhatsAppWindow.location.href = url;
+          window.__sfWhatsAppWindow.focus();
+          return window.__sfWhatsAppWindow;
+        }
+      } catch {}
+      const win = window.open(url, 'smartfood_whatsapp_tab');
+      if (win) {
+        window.__sfWhatsAppWindow = win;
+        try { win.focus(); } catch {}
+      }
+      return win;
+    }
     function formatPhoneDisplay(num) {
       const raw = extractPhoneString(num);
       const d = raw.replace(/\D/g, '').replace(/^55/, '');
@@ -3742,7 +3776,7 @@
         `• *Status:* ${st.label}\n` +
         `• *E-mail:* ${state.currentUser ? state.currentUser.email : 'Não logado'}\n` +
         `• *Data:* ${new Date().toLocaleDateString('pt-BR')}`;
-      window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+      openWhatsAppSmart(SUPPORT_WHATSAPP, msg);
     }
 
     /* 5. FIREBASE V11.0.2 DINÂMICO + ROTEAMENTO POR URL */
@@ -4860,7 +4894,7 @@
       const msg = ord.status === 'preparo'
         ? buildAcceptWhatsAppMessage(ord)
         : `Olá ${ord.customerName}! Seu pedido ${normalizeOrderNumber(ord)} na *${state.store.name}* está: *${ORDER_STATUS_META[ord.status].label}*.`;
-      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank');
+      openWhatsAppSmart(wa, msg);
     }
 
     async function updateOrderStatus(orderId, newStatus) {
@@ -4871,11 +4905,11 @@
 
       if (isAccepting && state.store.autoWhatsAppOnAccept !== false && ord.customerPhone) {
         const wa = normalizeWhatsAppNumber(ord.customerPhone);
-        if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(buildAcceptWhatsAppMessage(ord))}`, '_blank');
+        if (wa) openWhatsAppSmart(wa, buildAcceptWhatsAppMessage(ord));
       } else if (isOutForDelivery && ord.customerPhone) {
         const wa = normalizeWhatsAppNumber(ord.customerPhone);
         if (wa) {
-          window.open(`https://wa.me/${wa}?text=${encodeURIComponent(buildDeliveryWhatsAppMessage(ord))}`, '_blank');
+          openWhatsAppSmart(wa, buildDeliveryWhatsAppMessage(ord));
         }
       }
 
@@ -5803,7 +5837,7 @@
 
     function openStoreWhatsApp() {
       const wa = normalizeWhatsAppNumber(state.store.whatsapp);
-      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(`Olá *${state.store.name}*! Vim pelo cardápio digital.`)}`, '_blank');
+      openWhatsAppSmart(wa, `Olá *${state.store.name}*! Vim pelo cardápio digital.`);
     }
     function openStoreInfoModal() {
       document.getElementById('info-store-name').textContent = state.store.name;
@@ -5815,6 +5849,10 @@
     }
 
     function openDeliveryModal() {
+      const dCep = document.getElementById('d-cep');
+      const dFb = document.getElementById('d-cep-feedback');
+      if (dCep) dCep.value = customerForm.cep || '';
+      if (dFb) dFb.innerHTML = '';
       document.getElementById('delivery-modal-list').innerHTML = state.neighborhoods.map(nb => `
         <button type="button" class="card flex-between" style="width:100%;text-align:left;padding:12px;margin-bottom:8px;" onclick="selectNeighborhood('${nb.name.replace(/'/g, "\\'")}')">
           <div><strong style="font-size:14px;">${nb.name}</strong><div style="font-size:12px;color:var(--text-muted);">${nb.time}</div></div>
@@ -5822,6 +5860,135 @@
         </button>
       `).join('');
       openModal('delivery-modal');
+    }
+    function onDeliveryCepInput(rawVal) {
+      const formatted = formatCepDisplay(rawVal);
+      const inp = document.getElementById('d-cep');
+      if (inp && inp.value !== formatted) inp.value = formatted;
+      const digits = formatted.replace(/\D/g, '');
+      const fbEl = document.getElementById('d-cep-feedback');
+      if (digits.length === 0 && fbEl) fbEl.innerHTML = '';
+      if (digits.length === 8) {
+        lookupDeliveryCep();
+      }
+    }
+    async function lookupDeliveryCep() {
+      const inp = document.getElementById('d-cep');
+      const btn = document.getElementById('d-cep-btn');
+      const fbEl = document.getElementById('d-cep-feedback');
+      const digits = String(inp?.value || '').replace(/\D/g, '');
+      if (digits.length !== 8) {
+        if (fbEl) fbEl.innerHTML = '<span style="color:var(--warning);font-weight:600;">Digite os 8 números do CEP ou escolha seu bairro abaixo.</span>';
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Buscando...'; }
+      if (fbEl) fbEl.innerHTML = '<span style="color:var(--text-muted);">Consultando CEP...</span>';
+
+      let found = null;
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.erro) {
+            found = {
+              rua: data.logradouro || '',
+              bairro: data.bairro || '',
+              complemento: data.complemento || '',
+              cidade: data.localidade || ''
+            };
+          }
+        }
+      } catch {}
+
+      if (!found) {
+        try {
+          const res2 = await fetch(`https://brasilapi.com.br/api/cep/v1/${digits}`);
+          if (res2.ok) {
+            const data2 = await res2.json();
+            if (data2 && (data2.street || data2.neighborhood)) {
+              found = {
+                rua: data2.street || '',
+                bairro: data2.neighborhood || '',
+                complemento: '',
+                cidade: data2.city || ''
+              };
+            }
+          }
+        } catch {}
+      }
+
+      if (btn) { btn.disabled = false; btn.textContent = 'Buscar CEP'; }
+
+      if (!found) {
+        if (fbEl) fbEl.innerHTML = '<span style="color:var(--danger);font-weight:700;">CEP não encontrado. Selecione seu bairro na lista abaixo.</span>';
+        return;
+      }
+
+      const normTxt = (s) => String(s || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const storeCityNorm = normTxt(state.store?.city || '');
+      const apiCityNorm = normTxt(found.cidade || '');
+      const isOtherCity = !!(storeCityNorm && apiCityNorm && !storeCityNorm.includes(apiCityNorm) && !apiCityNorm.includes(storeCityNorm));
+
+      const matchedNb = !isOtherCity ? matchStoreNeighborhoodByName(found.bairro) : null;
+      if (matchedNb) {
+        const formattedCep = formatCepDisplay(digits);
+        customerForm.cep = formattedCep;
+        customerForm.neighborhood = matchedNb.name;
+        if (found.rua) customerForm.rua = found.rua;
+        if (found.complemento && !customerForm.complemento) customerForm.complemento = found.complemento;
+        safeStorage.setItem(getCustomerFormKey(), JSON.stringify(customerForm));
+
+        window.__sfCepValidation = window.__sfCepValidation || { c: null, p: null };
+        window.__sfCepValidation.c = {
+          digits,
+          status: 'matched',
+          matchedNeighborhood: matchedNb.name,
+          bairro: found.bairro,
+          cidade: found.cidade
+        };
+
+        const cCep = document.getElementById('c-cep');
+        if (cCep) cCep.value = formattedCep;
+        const cRua = document.getElementById('c-rua');
+        if (cRua && found.rua) cRua.value = found.rua;
+        const cComp = document.getElementById('c-complemento');
+        if (cComp && found.complemento && !cComp.value.trim()) cComp.value = found.complemento;
+        const cNb = document.getElementById('c-neighborhood');
+        if (cNb) cNb.value = matchedNb.name;
+
+        const titleEl = document.getElementById('delivery-calc-title');
+        if (titleEl) titleEl.textContent = `${matchedNb.name} • ${matchedNb.fee === 0 ? 'Grátis' : formatBRL(matchedNb.fee)}`;
+        const subEl = document.getElementById('delivery-calc-sub');
+        if (subEl) subEl.textContent = `Tempo estimado: ${matchedNb.time}`;
+        updateCheckoutTotalsOnly();
+
+        const feeTxt = matchedNb.fee === 0 ? 'Grátis' : formatBRL(matchedNb.fee);
+        if (fbEl) {
+          fbEl.innerHTML = `
+            <div style="padding:10px 12px;border-radius:10px;background:var(--success-soft);border:1px solid var(--success);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div style="color:var(--success);font-weight:800;">✓ ${matchedNb.name} • ${feeTxt}</div>
+                <div style="font-size:11px;color:var(--text);">Tempo estimado: <strong>${matchedNb.time}</strong>${found.rua ? ' • ' + found.rua : ''}</div>
+              </div>
+              <button type="button" class="btn btn-success btn-sm" onclick="closeModal('delivery-modal')">Usar este bairro</button>
+            </div>`;
+        }
+        if (typeof showToast === 'function') {
+          showToast(`Entrega para ${matchedNb.name}: ${feeTxt} (${matchedNb.time})`, 'success');
+        }
+      } else if (!found.bairro && !isOtherCity) {
+        if (fbEl) fbEl.innerHTML = '<span style="color:var(--warning);font-weight:600;">CEP geral da cidade (sem bairro específico). Selecione seu bairro na lista abaixo.</span>';
+      } else {
+        const locLabel = [found.bairro, found.cidade].filter(Boolean).join(' - ');
+        if (fbEl) {
+          fbEl.innerHTML = `<div style="padding:9px 11px;border-radius:10px;background:rgba(239,68,68,0.12);border:1px solid var(--danger);color:var(--danger);font-weight:700;">Não atendemos nesta localidade${locLabel ? ' (' + locLabel + ')' : ''}. Confira os bairros atendidos abaixo ou escolha Retirada no Balcão.</div>`;
+        }
+        if (typeof showToast === 'function') {
+          showToast(`Não atendemos nesta localidade${locLabel ? ' (' + locLabel + ')' : ''}.`, 'error');
+        }
+      }
     }
     function selectNeighborhood(name) {
       const nb = state.neighborhoods.find(n => n.name === name);
@@ -7248,14 +7415,21 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       });
       return partial || null;
     }
+    window.__sfCepValidation = window.__sfCepValidation || { c: null, p: null };
     function onCepInput(prefix, rawVal) {
       const formatted = formatCepDisplay(rawVal);
       const inp = document.getElementById(`${prefix}-cep`);
       if (inp && inp.value !== formatted) inp.value = formatted;
       if (prefix === 'c') updateCustomerField('cep', formatted);
       const digits = formatted.replace(/\D/g, '');
+      if (window.__sfCepValidation[prefix] && window.__sfCepValidation[prefix].digits !== digits) {
+        window.__sfCepValidation[prefix] = null;
+      }
       const fbEl = document.getElementById(`${prefix}-cep-feedback`);
-      if (digits.length === 0 && fbEl) fbEl.textContent = '';
+      if (digits.length === 0) {
+        window.__sfCepValidation[prefix] = null;
+        if (fbEl) fbEl.textContent = '';
+      }
       if (digits.length === 8) {
         lookupAddressByCep(prefix);
       }
@@ -7266,14 +7440,16 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const fbEl = document.getElementById(`${prefix}-cep-feedback`);
       const digits = String(inp?.value || '').replace(/\D/g, '');
       if (digits.length !== 8) {
+        window.__sfCepValidation[prefix] = null;
         if (fbEl) {
+          fbEl.style.fontWeight = '600';
           fbEl.style.color = 'var(--warning)';
           fbEl.textContent = 'Digite os 8 números do CEP (ou deixe em branco e preencha a rua manualmente).';
         }
-        return;
+        return null;
       }
       if (btn) { btn.disabled = true; btn.textContent = 'Buscando...'; }
-      if (fbEl) { fbEl.style.color = 'var(--text-muted)'; fbEl.textContent = 'Consultando CEP...'; }
+      if (fbEl) { fbEl.style.fontWeight = '500'; fbEl.style.color = 'var(--text-muted)'; fbEl.textContent = 'Consultando CEP...'; }
 
       let found = null;
       try {
@@ -7311,11 +7487,14 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       if (btn) { btn.disabled = false; btn.textContent = 'Buscar CEP'; }
 
       if (!found) {
+        const resObj = { digits, status: 'not_found', matchedNeighborhood: null, bairro: '', cidade: '' };
+        window.__sfCepValidation[prefix] = resObj;
         if (fbEl) {
+          fbEl.style.fontWeight = '700';
           fbEl.style.color = 'var(--danger)';
-          fbEl.textContent = 'CEP não encontrado. Sem problemas — digite sua rua e bairro normalmente.';
+          fbEl.textContent = 'CEP não encontrado. Corrija o CEP ou deixe o campo em branco para preencher manualmente.';
         }
-        return;
+        return resObj;
       }
 
       const ruaEl = document.getElementById(`${prefix}-rua`);
@@ -7348,6 +7527,9 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           fbEl.textContent = `Endereço encontrado! Bairro selecionado: ${matchedNb.name}. Informe o número.`;
         }
         if (numEl) numEl.focus();
+        const resObj = { digits, status: 'matched', matchedNeighborhood: matchedNb.name, bairro: found.bairro, cidade: found.cidade };
+        window.__sfCepValidation[prefix] = resObj;
+        return resObj;
       } else if (!found.bairro && !isOtherCity) {
         if (found.rua && ruaEl) {
           ruaEl.value = found.rua;
@@ -7358,6 +7540,9 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           fbEl.style.color = 'var(--warning)';
           fbEl.textContent = 'CEP geral da cidade (sem bairro específico). Selecione seu bairro acima e informe a rua e o número.';
         }
+        const resObj = { digits, status: 'generic_city', matchedNeighborhood: null, bairro: '', cidade: found.cidade };
+        window.__sfCepValidation[prefix] = resObj;
+        return resObj;
       } else {
         const locLabel = [found.bairro, found.cidade].filter(Boolean).join(' - ');
         const msg = `Não atendemos nesta localidade${locLabel ? ' (' + locLabel + ')' : ''}. Confira os bairros atendidos acima ou escolha Retirada no Balcão.`;
@@ -7369,6 +7554,9 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         if (typeof showToast === 'function') {
           showToast(`Não atendemos nesta localidade${locLabel ? ' (' + locLabel + ')' : ''}.`, 'error');
         }
+        const resObj = { digits, status: 'unserved', matchedNeighborhood: null, bairro: found.bairro, cidade: found.cidade };
+        window.__sfCepValidation[prefix] = resObj;
+        return resObj;
       }
     }
     function onCheckoutNeighborhoodChange(nbName) {
@@ -7657,6 +7845,41 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         return;
       }
       if (!customerForm.name.trim() || !customerForm.phone.trim()) { showToast('Preencha nome e telefone.', 'error'); return; }
+      if (!isPickup) {
+        const cepRaw = String(document.getElementById('c-cep')?.value || customerForm.cep || '').trim();
+        const cepDigits = cepRaw.replace(/\D/g, '');
+        if (cepDigits.length > 0) {
+          if (cepDigits.length !== 8) {
+            showToast('CEP incompleto. Digite os 8 números ou deixe o CEP em branco.', 'error');
+            document.getElementById('c-cep')?.focus();
+            return;
+          }
+          let cepRes = window.__sfCepValidation?.c;
+          if (!cepRes || cepRes.digits !== cepDigits) {
+            cepRes = await lookupAddressByCep('c');
+          }
+          if (!cepRes || cepRes.status === 'not_found') {
+            showToast('CEP não encontrado. Corrija o CEP ou deixe o campo em branco para enviar o pedido.', 'error');
+            document.getElementById('c-cep')?.focus();
+            return;
+          }
+          if (cepRes.status === 'unserved') {
+            const locLabel = [cepRes.bairro, cepRes.cidade].filter(Boolean).join(' - ');
+            showToast(`Não atendemos nesta localidade${locLabel ? ' (' + locLabel + ')' : ''}. Escolha Retirada no Balcão ou informe um endereço atendido.`, 'error');
+            document.getElementById('c-cep')?.focus();
+            return;
+          }
+          if (cepRes.status === 'matched' && cepRes.matchedNeighborhood) {
+            const normNb = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            const currentNbName = document.getElementById('c-neighborhood')?.value || customerForm.neighborhood || nb.name;
+            if (normNb(cepRes.matchedNeighborhood) !== normNb(currentNbName)) {
+              showToast(`O CEP informado pertence ao bairro "${cepRes.matchedNeighborhood}", diferente do bairro selecionado ("${currentNbName}"). Selecione o bairro correto ou ajuste o CEP.`, 'error');
+              document.getElementById('c-neighborhood')?.focus();
+              return;
+            }
+          }
+        }
+      }
       if (!isPickup && (!customerForm.rua.trim() || !customerForm.numero.trim())) { showToast('Preencha Rua e Número.', 'error'); return; }
 
       const sub = pr.sub;
@@ -7771,7 +7994,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const descLine = discount > 0 ? `\n*Desconto (${ord.couponCode}):* -${formatBRL(discount)}` : '';
       const msg = `*NOVO PEDIDO ${orderNumber} - ${state.store.name}*\n\n*Cliente:* ${ord.customerName}\n*Telefone:* ${ord.customerPhone}\n*Entrega:* ${endTxt}\n\n*Itens:*\n${itensTxt}${descLine}\n\n*TOTAL:* ${formatBRL(total)}\n*Pagamento:* ${ord.paymentMethod}${ord.troco ? ' (Troco p/ ' + ord.troco + ')' : ''}`;
 
-      window.open(`https://wa.me/${normalizeWhatsAppNumber(state.store.whatsapp)}?text=${encodeURIComponent(msg)}`, '_blank');
+      openWhatsAppSmart(state.store.whatsapp, msg);
       state.cart = [];
       state.appliedCouponCode = '';
       saveCartDraft();
@@ -9563,7 +9786,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         `*Total:* ${formatBRL(ord.total)}`;
 
       const wa = normalizeWhatsAppNumber(courier.phone);
-      if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank');
+      if (wa) openWhatsAppSmart(wa, msg);
       showToast(`Pedido enviado para ${courier.name}!`, 'success');
     }
 
@@ -10353,7 +10576,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
 ` +
         `_Arquivo .json baixado/anexado separadamente para restauração._`;
       exportBackupJson();
-      window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(summary)}`, '_blank');
+      openWhatsAppSmart(SUPPORT_WHATSAPP, summary);
       showToast('Resumo enviado ao técnico e JSON baixado!', 'success');
     }
 
