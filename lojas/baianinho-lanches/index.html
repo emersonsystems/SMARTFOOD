@@ -1377,6 +1377,8 @@
       <div class="flex-between flex-wrap" style="margin-bottom:12px;">
         <input type="text" id="merchant-prod-search" placeholder="Buscar produto..." style="max-width:280px;" oninput="renderMerchantProducts()" />
         <div class="flex-wrap">
+          <input type="file" id="bulk-photo-folder-input" webkitdirectory directory multiple accept="image/*" class="hidden" onchange="handleBulkPhotoFolderInput(event)" />
+          <button type="button" class="btn btn-outline btn-sm" onclick="openBulkPhotoFolderPicker()">Subir Fotos da Pasta</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="openCategoryManagerModal()">Categorias</button>
           <button type="button" class="btn btn-primary" onclick="openProductEditorModal()">+ Novo Produto</button>
         </div>
@@ -2316,6 +2318,27 @@
         <div class="flex-wrap" style="justify-content:flex-end;gap:8px;margin-top:14px;">
           <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('category-addons-modal')">Cancelar</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="saveCategoryAddonsModal()">Salvar Vínculos</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Importação em Lote de Fotos por Pasta -->
+  <div class="modal-backdrop" id="bulk-photos-modal">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-head">
+        <strong style="font-size:16px;">Importar Fotos pela Pasta</strong>
+        <button type="button" onclick="closeModal('bulk-photos-modal')">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="bp-summary" style="font-size:13px;color:var(--text-muted);margin-bottom:10px;"></div>
+        <div id="bp-list" style="max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="bp-progress" style="font-size:12px;color:var(--primary);font-weight:700;margin-top:10px;"></div>
+        <div class="flex-wrap" style="justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('bulk-photos-modal')">Cancelar</button>
+          <button type="button" id="bp-apply-btn" class="btn btn-primary btn-sm" onclick="applyBulkPhotoMatches()">Salvar Fotos Encontradas</button>
         </div>
       </div>
     </div>
@@ -4997,6 +5020,213 @@
       showToast(`${paused.length} produto(s) reativado(s)!`, 'success');
     }
 
+    let __pendingBulkPhotoMatches = [];
+
+    function normalizeMatchKey(raw) {
+      const base = String(raw || '').replace(/\.[^.]+$/, '');
+      return base
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/^\s*\d{1,3}\s*(?:[\-–—.:)\]]+|\s+)(?=\S)/, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function compressProductPhotoDataUrl(dataUrl, maxDim = 640, maxChars = 150000) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const attempts = [
+              { dim: maxDim, q: 0.78 },
+              { dim: 520, q: 0.70 },
+              { dim: 420, q: 0.62 }
+            ];
+            let out = '';
+            for (const att of attempts) {
+              const scale = Math.min(1, att.dim / Math.max(img.width || 1, img.height || 1));
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const webp = canvas.toDataURL('image/webp', att.q);
+              out = (webp && webp.startsWith('data:image/webp')) ? webp : canvas.toDataURL('image/jpeg', att.q);
+              if (out.length <= maxChars) return resolve(out);
+            }
+            resolve(out);
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function openBulkPhotoFolderPicker() {
+      const inp = document.getElementById('bulk-photo-folder-input');
+      if (window.showDirectoryPicker) {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+          const files = [];
+          const walk = async (handle) => {
+            for await (const [name, entry] of handle.entries()) {
+              if (entry.kind === 'file') {
+                const file = await entry.getFile();
+                if (file && (String(file.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(file.name))) {
+                  files.push(file);
+                }
+              } else if (entry.kind === 'directory') {
+                await walk(entry);
+              }
+            }
+          };
+          await walk(dirHandle);
+          await processBulkPhotoFiles(files, dirHandle.name || 'pasta');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    async function handleBulkPhotoFolderInput(ev) {
+      const files = Array.from(ev?.target?.files || []).filter(f =>
+        f && (String(f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(f.name))
+      );
+      if (ev?.target) ev.target.value = '';
+      await processBulkPhotoFiles(files, 'pasta selecionada');
+    }
+
+    async function processBulkPhotoFiles(files, folderLabel = 'pasta') {
+      if (!files.length) {
+        showToast('Nenhuma imagem encontrada na pasta selecionada.', 'error');
+        return;
+      }
+      const products = Array.isArray(state.products) ? state.products : [];
+      if (!products.length) {
+        showToast('Nenhum produto cadastrado para vincular fotos.', 'error');
+        return;
+      }
+
+      const prodByKey = new Map();
+      products.forEach(p => {
+        const clean = typeof stripLeadingItemNumber === 'function' ? stripLeadingItemNumber(p.name) : p.name;
+        const k = normalizeMatchKey(clean);
+        if (k && !prodByKey.has(k)) prodByKey.set(k, p);
+        const rawK = normalizeMatchKey(p.name);
+        if (rawK && !prodByKey.has(rawK)) prodByKey.set(rawK, p);
+      });
+
+      const matches = [];
+      const unmatched = [];
+      const seenProdIds = new Set();
+
+      for (const file of files) {
+        const k = normalizeMatchKey(file.name);
+        let prod = prodByKey.get(k);
+        if (!prod && k.length >= 4) {
+          prod = products.find(p => {
+            const pk = normalizeMatchKey(typeof stripLeadingItemNumber === 'function' ? stripLeadingItemNumber(p.name) : p.name);
+            return pk && (pk.includes(k) || k.includes(pk));
+          });
+        }
+        if (prod && !seenProdIds.has(prod.id)) {
+          seenProdIds.add(prod.id);
+          matches.push({ product: prod, file, fileName: file.name });
+        } else {
+          unmatched.push(file.name);
+        }
+      }
+
+      __pendingBulkPhotoMatches = matches;
+
+      const sumEl = document.getElementById('bp-summary');
+      const listEl = document.getElementById('bp-list');
+      const progEl = document.getElementById('bp-progress');
+      const btnEl = document.getElementById('bp-apply-btn');
+      if (progEl) progEl.textContent = '';
+      if (btnEl) {
+        btnEl.disabled = matches.length === 0;
+        btnEl.textContent = matches.length ? `Salvar ${matches.length} Foto(s)` : 'Nenhuma Correspondência';
+      }
+      if (sumEl) {
+        sumEl.innerHTML = `Pasta <strong>${folderLabel}</strong>: <strong>${files.length}</strong> imagem(ns) lida(s) • <strong style="color:var(--success);">${matches.length}</strong> item(ns) encontrado(s) • <strong>${unmatched.length}</strong> sem correspondência.`;
+      }
+      if (listEl) {
+        const matchedHtml = matches.map(m => `
+          <div class="card flex-between" style="padding:8px 12px;margin:0;gap:10px;">
+            <div style="min-width:0;">
+              <strong style="font-size:13px;">${typeof stripLeadingItemNumber === 'function' ? stripLeadingItemNumber(m.product.name) : m.product.name}</strong>
+              <div style="font-size:11px;color:var(--text-muted);">${m.product.category || 'Geral'} • arquivo: <code>${m.fileName}</code></div>
+            </div>
+            <span class="badge badge-success">Encontrado</span>
+          </div>
+        `).join('');
+        const unmatchedHtml = unmatched.length
+          ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Sem item correspondente (${unmatched.length}): ${unmatched.slice(0, 12).join(', ')}${unmatched.length > 12 ? '...' : ''}</div>`
+          : '';
+        listEl.innerHTML = (matchedHtml || '<div style="font-size:12px;color:var(--text-muted);">Nenhum arquivo bateu com o nome de algum produto cadastrado.</div>') + unmatchedHtml;
+      }
+      openModal('bulk-photos-modal');
+    }
+
+    async function applyBulkPhotoMatches() {
+      if (!Array.isArray(__pendingBulkPhotoMatches) || !__pendingBulkPhotoMatches.length) return;
+      const btnEl = document.getElementById('bp-apply-btn');
+      const progEl = document.getElementById('bp-progress');
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Enviando...'; }
+
+      let savedCount = 0;
+      const total = __pendingBulkPhotoMatches.length;
+
+      for (let i = 0; i < total; i++) {
+        const item = __pendingBulkPhotoMatches[i];
+        if (progEl) progEl.textContent = `Processando ${i + 1} de ${total}: ${item.fileName}...`;
+        try {
+          const rawUrl = await readFileAsDataUrl(item.file);
+          const photoData = await compressProductPhotoDataUrl(rawUrl);
+          item.product.photo = photoData;
+          if (fb && fbDb && state.activeLojaId && state.activeLojaId !== 'local_default') {
+            await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'produtos', item.product.id), {
+              photo: photoData,
+              updatedAt: Date.now()
+            }, { merge: true });
+          }
+          savedCount++;
+        } catch (err) {
+          console.warn('Erro ao salvar foto do item', item.product?.name, err);
+        }
+      }
+
+      markStoreDirty('products');
+      saveLocalBackup();
+      clearStoreDirty('products');
+      renderMerchantProducts();
+      renderCatalog();
+      renderPromos();
+      if (merchantTab === 'menu') renderMerchantMenuPreview();
+      if (progEl) progEl.textContent = `Concluído: ${savedCount} de ${total} foto(s) salva(s).`;
+      showToast(`${savedCount} foto(s) vinculada(s) e salva(s)!`, 'success');
+      setTimeout(() => closeModal('bulk-photos-modal'), 700);
+    }
+
     function renderMerchantProducts() {
       const term = (document.getElementById('merchant-prod-search')?.value || '').trim().toLowerCase();
       const box = document.getElementById('merchant-products-list');
@@ -5103,8 +5333,10 @@
       }
 
       const addonsBox = document.getElementById('pe-addons-list');
-      addonsBox.innerHTML = '';
-      (p && Array.isArray(p.addons) ? p.addons : []).forEach(a => addEditorAddonRow(a.name, a.price));
+      if (addonsBox) {
+        addonsBox.innerHTML = '';
+        (p && Array.isArray(p.addons) ? p.addons : []).forEach(a => addEditorAddonRow(a.name, a.price));
+      }
       openModal('product-editor-modal');
     
       try { if (typeof populateComboEditor === 'function') populateComboEditor(p || null); } catch (e) {}
@@ -5282,7 +5514,7 @@
         <input type="number" step="0.5" class="pe-addon-price" placeholder="R$" value="${price}" style="flex:1;" />
         <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">×</button>
       `;
-      document.getElementById('pe-addons-list').appendChild(row);
+      const _addonsListEl = document.getElementById('pe-addons-list'); if (_addonsListEl) _addonsListEl.appendChild(row);
     }
 
     async function saveProductFromEditor() {
