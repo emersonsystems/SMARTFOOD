@@ -7323,30 +7323,53 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const numEl = document.getElementById(`${prefix}-numero`);
       const nbSel = document.getElementById(`${prefix}-neighborhood`);
 
-      if (found.rua && ruaEl) {
-        ruaEl.value = found.rua;
-        if (prefix === 'c') updateCustomerField('rua', found.rua);
-      }
-      if (found.complemento && compEl && !compEl.value.trim()) {
-        compEl.value = found.complemento;
-        if (prefix === 'c') updateCustomerField('complemento', found.complemento);
-      }
+      const normTxt = (s) => String(s || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const storeCityNorm = normTxt(state.store?.city || '');
+      const apiCityNorm = normTxt(found.cidade || '');
+      const isOtherCity = !!(storeCityNorm && apiCityNorm && !storeCityNorm.includes(apiCityNorm) && !apiCityNorm.includes(storeCityNorm));
 
-      const matchedNb = matchStoreNeighborhoodByName(found.bairro);
+      const matchedNb = !isOtherCity ? matchStoreNeighborhoodByName(found.bairro) : null;
       if (matchedNb && nbSel) {
+        if (found.rua && ruaEl) {
+          ruaEl.value = found.rua;
+          if (prefix === 'c') updateCustomerField('rua', found.rua);
+        }
+        if (found.complemento && compEl && !compEl.value.trim()) {
+          compEl.value = found.complemento;
+          if (prefix === 'c') updateCustomerField('complemento', found.complemento);
+        }
         nbSel.value = matchedNb.name;
         if (prefix === 'c') onCheckoutNeighborhoodChange(matchedNb.name);
         if (fbEl) {
+          fbEl.style.fontWeight = '600';
           fbEl.style.color = 'var(--success)';
           fbEl.textContent = `Endereço encontrado! Bairro selecionado: ${matchedNb.name}. Informe o número.`;
         }
-      } else if (fbEl) {
-        fbEl.style.color = 'var(--success)';
-        fbEl.textContent = found.rua
-          ? `Rua preenchida${found.bairro ? ' (' + found.bairro + ')' : ''}! Confira o bairro acima e informe o número.`
-          : `CEP encontrado${found.bairro ? ' (' + found.bairro + ')' : ''}! Preencha a rua e o número.`;
+        if (numEl) numEl.focus();
+      } else if (!found.bairro && !isOtherCity) {
+        if (found.rua && ruaEl) {
+          ruaEl.value = found.rua;
+          if (prefix === 'c') updateCustomerField('rua', found.rua);
+        }
+        if (fbEl) {
+          fbEl.style.fontWeight = '600';
+          fbEl.style.color = 'var(--warning)';
+          fbEl.textContent = 'CEP geral da cidade (sem bairro específico). Selecione seu bairro acima e informe a rua e o número.';
+        }
+      } else {
+        const locLabel = [found.bairro, found.cidade].filter(Boolean).join(' - ');
+        const msg = `Não atendemos nesta localidade${locLabel ? ' (' + locLabel + ')' : ''}. Confira os bairros atendidos acima ou escolha Retirada no Balcão.`;
+        if (fbEl) {
+          fbEl.style.fontWeight = '700';
+          fbEl.style.color = 'var(--danger)';
+          fbEl.textContent = msg;
+        }
+        if (typeof showToast === 'function') {
+          showToast(`Não atendemos nesta localidade${locLabel ? ' (' + locLabel + ')' : ''}.`, 'error');
+        }
       }
-      if (numEl) numEl.focus();
     }
     function onCheckoutNeighborhoodChange(nbName) {
       customerForm.neighborhood = nbName;
