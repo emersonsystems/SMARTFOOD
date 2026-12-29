@@ -1862,6 +1862,16 @@
           <button type="button" class="btn btn-success btn-sm" onclick="abrirWhatsAppLicenca()">Solicitar Licença (22) 99831-1025</button>
         </div>
       </div>
+
+      <div class="card flex-between flex-wrap" style="border:1px solid var(--danger);background:rgba(239,68,68,0.06);">
+        <div>
+          <strong style="font-size:14px;color:var(--danger);">Zerar Cadastros (Produtos, Categorias e Clientes)</strong>
+          <div style="font-size:12px;color:var(--text-muted);">Remove todos os produtos, categorias e clientes cadastrados desta loja. Exige a senha da conta Firebase.</div>
+        </div>
+        <div class="flex-wrap">
+          <button type="button" class="btn btn-danger btn-sm" onclick="openResetCatalogModal()">Zerar Cadastros</button>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -2213,6 +2223,33 @@
   <!-- ========================================================================
        MODAIS NA RAIZ DO BODY
        ======================================================================== -->
+
+  <!-- Modal Zerar Cadastros (Senha Firebase) -->
+  <div class="modal-backdrop" id="reset-catalog-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong style="font-size:16px;color:var(--danger);">Zerar Produtos, Categorias e Clientes</strong>
+        <button type="button" onclick="closeModal('reset-catalog-modal')">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px;color:var(--text);margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.10);border:1px solid rgba(239,68,68,0.35);">
+          <strong>Atenção:</strong> esta ação apaga permanentemente todos os <strong>produtos</strong>, <strong>categorias</strong> e <strong>clientes</strong> desta loja (local e nuvem). Configurações da loja, bairros/taxas e histórico de pedidos serão mantidos.
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;" id="rc-account-info"></div>
+        <div class="form-group">
+          <label class="form-label" for="rc-firebase-pass">Senha da sua conta Firebase *</label>
+          <input type="password" id="rc-firebase-pass" placeholder="Digite sua senha do Firebase" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmResetCatalogWithFirebasePassword();}" />
+        </div>
+        <div id="rc-error-msg" style="font-size:12px;color:var(--danger);font-weight:700;margin-bottom:10px;" class="hidden"></div>
+        <div class="flex-wrap" style="justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('reset-catalog-modal')">Cancelar</button>
+          <button type="button" id="rc-confirm-btn" class="btn btn-danger btn-sm" onclick="confirmResetCatalogWithFirebasePassword()">Confirmar e Zerar Tudo</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Licença -->
   <div class="modal-backdrop" id="license-modal">
@@ -5478,6 +5515,127 @@
       syncAutomationControlsUI();
       renderStoreHeader();
       showToast('Configurações salvas!', 'success');
+    }
+
+    function openResetCatalogModal() {
+      const user = state?.currentUser || fbAuth?.currentUser || null;
+      const infoEl = document.getElementById('rc-account-info');
+      const passEl = document.getElementById('rc-firebase-pass');
+      const errEl = document.getElementById('rc-error-msg');
+      const btn = document.getElementById('rc-confirm-btn');
+      if (passEl) passEl.value = '';
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+      if (btn) { btn.disabled = false; btn.textContent = 'Confirmar e Zerar Tudo'; }
+      if (infoEl) {
+        infoEl.innerHTML = user?.email
+          ? `Conta autenticada: <strong>${user.email}</strong>`
+          : '<span style="color:var(--danger);font-weight:700;">Você precisa estar conectado com sua conta Firebase para liberar esta ação.</span>';
+      }
+      openModal('reset-catalog-modal');
+      setTimeout(() => { passEl?.focus(); }, 100);
+    }
+
+    async function confirmResetCatalogWithFirebasePassword() {
+      const passEl = document.getElementById('rc-firebase-pass');
+      const errEl = document.getElementById('rc-error-msg');
+      const btn = document.getElementById('rc-confirm-btn');
+      const setErr = (msg) => {
+        if (!errEl) return;
+        errEl.textContent = msg || '';
+        errEl.classList.toggle('hidden', !msg);
+      };
+      setErr('');
+
+      const password = String(passEl?.value || '');
+      if (!password) {
+        setErr('Informe a senha da sua conta Firebase.');
+        passEl?.focus();
+        return;
+      }
+
+      const user = fbAuth?.currentUser || state?.currentUser || null;
+      if (!fb || !fbAuth || !fbDb || !user || !user.email) {
+        setErr('É necessário estar conectado à sua conta Firebase para validar a senha.');
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Validando senha...'; }
+      try {
+        const cred = fb.EmailAuthProvider.credential(user.email, password);
+        await fb.reauthenticateWithCredential(user, cred);
+      } catch (err) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirmar e Zerar Tudo'; }
+        const code = String(err?.code || '');
+        if (code.includes('too-many-requests')) {
+          setErr('Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.');
+        } else {
+          setErr('Senha incorreta. Ação bloqueada.');
+        }
+        passEl?.focus();
+        return;
+      }
+
+      if (btn) btn.textContent = 'Zerando cadastros...';
+      const lojaId = state.activeLojaId || user.uid;
+      try {
+        markStoreDirty('products', 'categories', 'customers', 'store');
+
+        // 1. Apaga todos os documentos da subcoleção produtos
+        if (lojaId && lojaId !== 'local_default') {
+          try {
+            const prodSnap = await fb.getDocs(fb.collection(fbDb, 'lojas', lojaId, 'produtos'));
+            const prodDeletes = [];
+            prodSnap.forEach(d => prodDeletes.push(fb.deleteDoc(d.ref)));
+            if (prodDeletes.length) await Promise.all(prodDeletes);
+          } catch (e) { console.warn('Erro ao limpar produtos no Firestore:', e); }
+
+          // 2. Apaga todos os documentos da subcoleção clientes_portal
+          try {
+            const cliSnap = await fb.getDocs(fb.collection(fbDb, 'lojas', lojaId, 'clientes_portal'));
+            const cliDeletes = [];
+            cliSnap.forEach(d => cliDeletes.push(fb.deleteDoc(d.ref)));
+            if (cliDeletes.length) await Promise.all(cliDeletes);
+          } catch (e) { console.warn('Erro ao limpar clientes_portal no Firestore:', e); }
+
+          // 3. Zera categorias e lista de clientes no documento principal da loja
+          await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), {
+            customers: [],
+            customCategories: [],
+            categoryOrder: [],
+            deletedCategories: [],
+            visibleCategories: {},
+            categoriesInitialized: true,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+
+        // 4. Zera estado local
+        state.products = [];
+        state.customers = [];
+        state.customCategories = [];
+        state.categoryOrder = [];
+        state.deletedCategories = [];
+        state.visibleCategories = {};
+        state.categoriesInitialized = true;
+        state.selectedCatalogCategory = '';
+        state.cart = [];
+        state.pdvCart = [];
+
+        clearStoreDirty('products', 'categories', 'customers', 'store');
+        saveLocalBackup();
+        renderAllUI();
+        if (typeof renderClientsList === 'function') renderClientsList();
+        if (typeof renderCategoryManagerList === 'function') renderCategoryManagerList();
+        if (typeof refreshCategoryDatalist === 'function') refreshCategoryDatalist();
+
+        closeModal('reset-catalog-modal');
+        showToast('Produtos, categorias e clientes zerados com sucesso!', 'success');
+      } catch (err) {
+        console.error('Erro ao zerar cadastros:', err);
+        setErr('Erro ao concluir a limpeza na nuvem. Verifique sua conexão e tente novamente.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirmar e Zerar Tudo'; }
+      }
     }
 
     /* 11. VISÃO DO CLIENTE (CARDÁPIO, SACOLA E CHECKOUT PERSISTENTE) */
