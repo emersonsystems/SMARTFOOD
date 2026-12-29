@@ -3818,8 +3818,14 @@
         const list = [];
         snap.forEach(ds => list.push({ ...ds.data(), id: ds.id }));
         if (shouldIgnoreIncomingProductsSnapshot(list)) return;
-        state.products = list;
+        state.products = list.map(p => {
+          const cleanName = stripLeadingItemNumber(p?.name);
+          return cleanName && cleanName !== String(p?.name || '').trim() ? { ...p, name: cleanName } : p;
+        });
         normalizeProductCategories();
+        if (state.currentUser && state.currentUser.uid === lojaId) {
+          ensureBaianinhoCleanProductNamesSynced(lojaId);
+        }
         renderCatalog();
         renderPromos();
         if (appScreen === 'merchant') {
@@ -3989,7 +3995,7 @@
           const d = JSON.parse(raw);
           if (d.store) state.store = { ...getDefaultStoreConfig(), ...d.store };
           if (Array.isArray(d.neighborhoods) && d.neighborhoods.length) state.neighborhoods = d.neighborhoods;
-          if (Array.isArray(d.products)) { state.products = d.products; normalizeProductCategories(); }
+          if (Array.isArray(d.products)) { state.products = d.products.map(p => { const cn = stripLeadingItemNumber(p?.name); return cn && cn !== String(p?.name || '').trim() ? { ...p, name: cn } : p; }); normalizeProductCategories(); }
           if (Array.isArray(d.orders)) state.orders = deduplicateOrders(d.orders);
           if (Array.isArray(d.ingredients)) state.ingredients = d.ingredients;
           if (Array.isArray(d.customers)) state.customers = d.customers;
@@ -4417,14 +4423,14 @@
               <div class="product-card" onclick="openProductModal('${p.id}')">
                 <div class="product-info">
                   <div>
-                    <div class="product-name">${p.name}</div>
+                    <div class="product-name">${stripLeadingItemNumber(p.name)}</div>
                     <div class="product-desc">${p.desc || ''}</div>
                   </div>
                   <div class="product-price">
                     ${p.promoPrice ? `<span class="product-old-price">${formatBRL(p.price)}</span>${formatBRL(p.promoPrice)}` : formatBRL(p.price)}
                   </div>
                 </div>
-                <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${p.name}" />` : (p.emoji || '🍽️')}</div>
+                <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${stripLeadingItemNumber(p.name)}" />` : (p.emoji || '🍽️')}</div>
               </div>
             `).join('')}
           `).join('');
@@ -4781,6 +4787,46 @@
     }
 
     /* 9. PRODUTOS DO LOJISTA */
+
+    function stripLeadingItemNumber(text) {
+      return String(text || '')
+        .replace(/^\s*\d{1,3}\s*(?:[\-–—.:)\]]+|\s+)(?=\S)/, '')
+        .trim();
+    }
+    async function ensureBaianinhoCleanProductNamesSynced(lojaId) {
+      if (!lojaId || lojaId === 'local_default') return;
+      if (window.__sfBaianinhoCleanNamesSyncing?.[lojaId]) return;
+      const list = Array.isArray(state.products) ? state.products : [];
+      const toRename = list.filter(p => {
+        if (!p || !p.id) return false;
+        const cleanName = stripLeadingItemNumber(p.name);
+        return cleanName && cleanName !== String(p.name || '').trim();
+      });
+      if (!toRename.length) return;
+      window.__sfBaianinhoCleanNamesSyncing = window.__sfBaianinhoCleanNamesSyncing || {};
+      window.__sfBaianinhoCleanNamesSyncing[lojaId] = true;
+      try {
+        toRename.forEach(p => {
+          p.name = stripLeadingItemNumber(p.name);
+        });
+        if (fb && fbDb && state.currentUser && state.currentUser.uid === lojaId) {
+          await Promise.all(toRename.map(p =>
+            fb.setDoc(fb.doc(fbDb, 'lojas', lojaId, 'produtos', p.id), { name: p.name }, { merge: true })
+          ));
+        }
+        saveLocalBackup();
+        renderAllUI();
+        if (appScreen === 'merchant') {
+          renderMerchantProducts();
+          if (merchantTab === 'menu') renderMerchantMenuPreview();
+        }
+      } catch (err) {
+        console.warn('ensureBaianinhoCleanProductNamesSynced:', err);
+      } finally {
+        window.__sfBaianinhoCleanNamesSyncing[lojaId] = false;
+      }
+    }
+
     function normalizeProductCategories() {
       const meatNames = new Set([
         'carne ensopada c/ legumes',
@@ -4856,7 +4902,7 @@
       const names = paused.map(p => String(p.name || 'Produto sem nome').trim()).filter(Boolean);
       const chips = paused.map(p => {
         const cat = String(p.category || 'Geral').trim();
-        return `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:11px;" onclick="openProductEditorModal('${p.id}')" title="Clique para editar/ativar">⏸ ${p.name} <span style="color:var(--text-muted);">(${cat})</span></button>`;
+        return `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:11px;" onclick="openProductEditorModal('${p.id}')" title="Clique para editar/ativar">⏸ ${stripLeadingItemNumber(p.name)} <span style="color:var(--text-muted);">(${cat})</span></button>`;
       }).join('');
       box.classList.remove('hidden');
       box.innerHTML = `
@@ -4932,10 +4978,10 @@
               return `
               <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
                 <div style="display:flex;gap:12px;align-items:center;">
-                  <div class="prod-thumb-sm">${p.photo ? `<img src="${p.photo}" alt="${p.name}" />` : (p.emoji || '🍽️')}</div>
+                  <div class="prod-thumb-sm">${p.photo ? `<img src="${p.photo}" alt="${stripLeadingItemNumber(p.name)}" />` : (p.emoji || '🍽️')}</div>
                   <div style="min-width:0;flex:1;">
                     <div class="flex-between">
-                      <strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${!term ? `<span style="color:var(--primary);margin-right:4px;">${idx + 1}º</span>` : ''}${p.name}</strong>
+                      <strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${!term ? `<span style="color:var(--primary);margin-right:4px;">${idx + 1}º</span>` : ''}${stripLeadingItemNumber(p.name)}</strong>
                       <div class="flex-wrap" style="gap:4px;">${p.featured ? '<span class="badge badge-primary">Destaque</span>' : ''}${p.upsell ? '<span class="badge badge-primary">Peça também</span>' : ''}${isProductSoldOut(p) ? '<span class="badge badge-danger">Esgotado</span>' : (p.stockQty !== null && p.stockQty !== undefined && p.stockQty !== '' ? `<span class="badge badge-warning">Est: ${p.stockQty}</span>` : '')}${p.showInMenu === false ? '<span class="badge badge-warning">Oculto</span>' : ''}<span class="badge ${p.active !== false ? 'badge-success' : 'badge-danger'}">${p.active !== false ? 'Ativo' : 'Pausado'}</span></div>
                     </div>
                     <div style="font-size:12px;color:var(--text-muted);">${cat}</div>
@@ -4962,7 +5008,7 @@
       const p = prodId ? state.products.find(x => x.id === prodId) : null;
       document.getElementById('pe-modal-title').textContent = p ? 'Editar Produto' : 'Novo Produto';
       document.getElementById('pe-id').value = p ? p.id : '';
-      document.getElementById('pe-name').value = p ? p.name : '';
+      document.getElementById('pe-name').value = p ? stripLeadingItemNumber(p.name) : '';
       document.getElementById('pe-category').value = p ? (p.category || '') : '';
       if (document.getElementById('pe-acai-max-addons')) document.getElementById('pe-acai-max-addons').value = p && p.acaiMaxAddons ? Number(p.acaiMaxAddons) : '';
       if (document.getElementById('pe-acai-max-toppings')) document.getElementById('pe-acai-max-toppings').value = p && p.acaiMaxToppings ? Number(p.acaiMaxToppings) : '';
@@ -5978,8 +6024,8 @@
         <div class="horizontal-cards-strip">
           ${featured.map(p => `
             <div class="featured-card" onclick="openProductModal('${p.id}')">
-              <div class="featured-thumb">${p.photo ? `<img src="${p.photo}" alt="${p.name}" />` : (p.emoji || '⭐')}</div>
-              <div style="font-size:13px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${p.name}</div>
+              <div class="featured-thumb">${p.photo ? `<img src="${p.photo}" alt="${stripLeadingItemNumber(p.name)}" />` : (p.emoji || '⭐')}</div>
+              <div style="font-size:13px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${stripLeadingItemNumber(p.name)}</div>
               <div style="font-size:13px;font-weight:800;color:var(--primary);">${getProductDisplayPriceHtml(p)}</div>
             </div>
           `).join('')}
@@ -6085,12 +6131,12 @@
             <div class="product-card ${soldOut ? 'sold-out-card' : ''}" onclick="${soldOut ? "showToast('Este item está esgotado no momento.', 'error')" : `openProductModal('${p.id}')`}">
               <div class="product-info">
                 <div>
-                  <div class="product-name">${p.name} ${soldOut ? '<span class="badge badge-danger" style="margin-left:4px;">Esgotado</span>' : ''}</div>
+                  <div class="product-name">${stripLeadingItemNumber(p.name)} ${soldOut ? '<span class="badge badge-danger" style="margin-left:4px;">Esgotado</span>' : ''}</div>
                   <div class="product-desc">${p.desc || ''}</div>
                 </div>
                 <div class="product-price">${getProductDisplayPriceHtml(p)}</div>
               </div>
-              <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${p.name}" />` : (p.emoji || '🍽️')}</div>
+              <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${stripLeadingItemNumber(p.name)}" />` : (p.emoji || '🍽️')}</div>
             </div>`;
           }).join('')}
         </div>
@@ -6141,10 +6187,10 @@
         return `
         <div class="product-card" onclick="openProductModal('${p.id}')">
           <div class="product-info">
-            <div><span class="badge badge-danger" style="margin-bottom:4px;">OFERTA</span><div class="product-name">${p.name}</div><div class="product-desc">${p.desc || ''}</div>${itemsHtml}</div>
+            <div><span class="badge badge-danger" style="margin-bottom:4px;">OFERTA</span><div class="product-name">${stripLeadingItemNumber(p.name)}</div><div class="product-desc">${p.desc || ''}</div>${itemsHtml}</div>
             ${priceHtml}
           </div>
-          <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${p.name}" />` : (p.emoji || '🔥')}</div>
+          <div class="product-thumb">${p.photo ? `<img src="${p.photo}" alt="${stripLeadingItemNumber(p.name)}" />` : (p.emoji || '🔥')}</div>
         </div>
       `;
       }).join('');
@@ -6413,7 +6459,7 @@
         ? state.products.filter(p => p && p.id !== curId && !isComboProduct(p))
         : [];
       sel.innerHTML = prods.length
-        ? prods.map(p => `<option value="${p.id}">${p.name} (${p.category || 'Item'})</option>`).join('')
+        ? prods.map(p => `<option value="${p.id}">${stripLeadingItemNumber(p.name)} (${p.category || 'Item'})</option>`).join('')
         : '<option value="">Nenhum item disponível no cardápio</option>';
     }
     function renderComboCatalogChips() {
@@ -6654,7 +6700,7 @@
       }
       currentProductModal = prod;
       currentPmQty = 1;
-      document.getElementById('pm-title').textContent = prod.name;
+      document.getElementById('pm-title').textContent = stripLeadingItemNumber(prod.name);
       document.getElementById('pm-desc').textContent = prod.desc || '';
       try {
         const _descEl = document.getElementById('pm-desc');
@@ -7085,7 +7131,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         remainingExtra -= paidQty;
         const paidAmount = paidQty * protCalc.extraPrice;
         addons.unshift({
-          name: `${p.qty}x ${p.name}${paidQty > 0 ? ` (${paidQty} extra)` : ''}`,
+          name: `${p.qty}x ${stripLeadingItemNumber(p.name)}${paidQty > 0 ? ` (${paidQty} extra)` : ''}`,
           price: paidAmount
         });
       });
@@ -7599,10 +7645,10 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         <div class="upsell-card">
           <div style="display:flex;align-items:center;gap:8px;">
             <div style="width:36px;height:36px;border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;flex-shrink:0;">
-              ${p.photo ? `<img src="${p.photo}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;" />` : (p.emoji || '🥤')}
+              ${p.photo ? `<img src="${p.photo}" alt="${stripLeadingItemNumber(p.name)}" style="width:100%;height:100%;object-fit:cover;" />` : (p.emoji || '🥤')}
             </div>
             <div style="min-width:0;">
-              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${stripLeadingItemNumber(p.name)}</div>
               <div style="font-size:12px;font-weight:800;color:var(--primary);">${getProductDisplayPriceHtml(p)}</div>
             </div>
           </div>
@@ -7631,7 +7677,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       saveCartDraft();
       updateCartBadge();
       renderCartItems();
-      showToast(`${p.name} adicionado!`, 'success');
+      showToast(`${stripLeadingItemNumber(p.name)} adicionado!`, 'success');
     }
 
     function updateCheckoutTotalsOnly() {
@@ -8479,7 +8525,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           sel.innerHTML = orderedCats.map(cat => {
             const orderedProds = sortProductsInCategory(grouped[cat]);
             const safeLabel = String(cat).replace(/"/g, '&quot;');
-            return `<optgroup label="${safeLabel}">${orderedProds.map(p => `<option value="${p.id}">${p.name} — ${formatBRL(p.promoPrice || p.price)}</option>`).join('')}</optgroup>`;
+            return `<optgroup label="${safeLabel}">${orderedProds.map(p => `<option value="${p.id}">${stripLeadingItemNumber(p.name)} — ${formatBRL(p.promoPrice || p.price)}</option>`).join('')}</optgroup>`;
           }).join('');
           if (prevSelected && filtered.some(p => p.id === prevSelected)) {
             sel.value = prevSelected;
