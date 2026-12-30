@@ -3752,12 +3752,21 @@
         return baseSlug;
       }
       let candidate = baseSlug;
+      const slugOkKey = `sf_slug_ok_${lojaId}_${baseSlug}`;
+      try {
+        const okRaw = safeStorage.getItem(slugOkKey);
+        if (okRaw && (Date.now() - Number(okRaw)) < 86400000) {
+          state.store.slug = baseSlug;
+          return baseSlug;
+        }
+      } catch {}
       for (let i = 1; i <= 15; i++) {
         const ref = fb.doc(fbDb, 'slugs', candidate);
         const snap = await fb.getDoc(ref);
         if (!snap.exists() || snap.data().uid === lojaId) {
           await fb.setDoc(ref, { uid: lojaId, slug: candidate, updatedAt: Date.now() }, { merge: true });
           await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), { slug: candidate }, { merge: true });
+          try { safeStorage.setItem(slugOkKey, String(Date.now())); } catch {}
           state.store.slug = candidate;
           return candidate;
         }
@@ -3771,11 +3780,23 @@
       if (!fb || !fbDb || !rawParam) return;
       let resolvedUid = null;
       const slugCandidate = slugify(rawParam);
-
+      const cacheKey = 'sf_slug_cache_' + slugCandidate;
       try {
-        const sSnap = await fb.getDoc(fb.doc(fbDb, 'slugs', slugCandidate));
-        if (sSnap.exists() && sSnap.data().uid) resolvedUid = sSnap.data().uid;
+        const cachedRaw = safeStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.uid && (Date.now() - Number(cached.ts || 0)) < 21600000) {
+            resolvedUid = cached.uid;
+          }
+        }
       } catch {}
+
+      if (!resolvedUid) {
+        try {
+          const sSnap = await fb.getDoc(fb.doc(fbDb, 'slugs', slugCandidate));
+          if (sSnap.exists() && sSnap.data().uid) resolvedUid = sSnap.data().uid;
+        } catch {}
+      }
       if (!resolvedUid) {
         try {
           const q = fb.query(fb.collection(fbDb, 'lojas'), fb.where('slug', '==', slugCandidate));
@@ -3790,6 +3811,7 @@
         } catch {}
       }
       if (resolvedUid) {
+        try { safeStorage.setItem(cacheKey, JSON.stringify({ uid: resolvedUid, ts: Date.now() })); } catch {}
         safeStorage.setItem('smartfood_client_locked_slug', slugCandidate);
         await subscribeToStore(resolvedUid);
         if (state.store) {
@@ -3907,7 +3929,10 @@
         }
       }, () => {});
 
-      const ordersQ = fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'));
+      const isMerchantActive = (appScreen === 'merchant') || (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel());
+      const ordersQ = isMerchantActive
+        ? fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'), fb.limit(120))
+        : fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'), fb.limit(20));
       unsubOrders = fb.onSnapshot(ordersQ, (snap) => {
         const fetched = [];
         const newArrivals = [];
