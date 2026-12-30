@@ -693,7 +693,7 @@
       background-repeat: no-repeat;
     }
     .store-banner.has-custom-banner::after {
-      background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.08) 55%, rgba(9, 11, 18, 0.35) 100%);
+      background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.14) 0%, rgba(9, 11, 18, 0.02) 55%, rgba(9, 11, 18, 0.18) 100%);
       background-size: auto;
     }
 
@@ -745,9 +745,16 @@
       background: linear-gradient(135deg, #1a0b0b 0%, #7f1d1d 55%, #b91c1c 100%);
     }
     #client-view .store-banner.has-custom-banner {
-      height: 176px;
-      background-size: 100% auto;
+      height: auto;
+      aspect-ratio: 3 / 1;
+      min-height: 120px;
+      max-height: 170px;
+      background-size: cover;
       background-position: center center;
+    }
+    #client-view .store-banner.has-custom-banner + .store-card {
+      margin-top: 16px;
+      padding-top: 52px;
     }
     .banner-btn {
       position: relative;
@@ -1376,6 +1383,8 @@
       <div class="flex-between flex-wrap" style="margin-bottom:12px;">
         <input type="text" id="merchant-prod-search" placeholder="Buscar produto..." style="max-width:280px;" oninput="renderMerchantProducts()" />
         <div class="flex-wrap">
+          <input type="file" id="bulk-photo-folder-input" webkitdirectory directory multiple accept="image/*" class="hidden" onchange="handleBulkPhotoFolderInput(event)" />
+          <button type="button" class="btn btn-outline btn-sm" onclick="openBulkPhotoFolderPicker()">Subir Fotos da Pasta</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="openCategoryManagerModal()">Categorias</button>
           <button type="button" class="btn btn-primary" onclick="openProductEditorModal()">+ Novo Produto</button>
         </div>
@@ -1909,6 +1918,17 @@
           <button type="button" class="btn btn-success btn-sm" onclick="abrirWhatsAppLicenca()">Solicitar Licença (22) 99831-1025</button>
         </div>
       </div>
+      
+
+      <div class="card flex-between flex-wrap" style="border:1px solid var(--danger);background:rgba(239,68,68,0.06);">
+        <div>
+          <strong style="font-size:14px;color:var(--danger);">Zerar Cadastros (Produtos, Categorias e Clientes)</strong>
+          <div style="font-size:12px;color:var(--text-muted);">Remove todos os produtos, categorias e clientes cadastrados desta loja. Exige a senha da conta Firebase.</div>
+        </div>
+        <div class="flex-wrap">
+          <button type="button" class="btn btn-danger btn-sm" onclick="openResetCatalogModal()">Zerar Cadastros</button>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -2260,6 +2280,54 @@
   <!-- ========================================================================
        MODAIS NA RAIZ DO BODY
        ======================================================================== -->
+
+  <!-- Modal Zerar Cadastros (Senha Firebase) -->
+  <div class="modal-backdrop" id="reset-catalog-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong style="font-size:16px;color:var(--danger);">Zerar Produtos, Categorias e Clientes</strong>
+        <button type="button" onclick="closeModal('reset-catalog-modal')">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px;color:var(--text);margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,0.10);border:1px solid rgba(239,68,68,0.35);">
+          <strong>Atenção:</strong> esta ação apaga permanentemente todos os <strong>produtos</strong>, <strong>categorias</strong> e <strong>clientes</strong> desta loja (local e nuvem). Configurações da loja, bairros/taxas e histórico de pedidos serão mantidos.
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;" id="rc-account-info"></div>
+        <div class="form-group">
+          <label class="form-label" for="rc-firebase-pass">Senha da sua conta Firebase *</label>
+          <input type="password" id="rc-firebase-pass" placeholder="Digite sua senha do Firebase" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmResetCatalogWithFirebasePassword();}" />
+        </div>
+        <div id="rc-error-msg" style="font-size:12px;color:var(--danger);font-weight:700;margin-bottom:10px;" class="hidden"></div>
+        <div class="flex-wrap" style="justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('reset-catalog-modal')">Cancelar</button>
+          <button type="button" id="rc-confirm-btn" class="btn btn-danger btn-sm" onclick="confirmResetCatalogWithFirebasePassword()">Confirmar e Zerar Tudo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Importação em Lote de Fotos por Pasta -->
+  <div class="modal-backdrop" id="bulk-photos-modal">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-head">
+        <strong style="font-size:16px;">Importar Fotos pela Pasta</strong>
+        <button type="button" onclick="closeModal('bulk-photos-modal')">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="bp-summary" style="font-size:13px;color:var(--text-muted);margin-bottom:10px;"></div>
+        <div id="bp-list" style="max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="bp-progress" style="font-size:12px;color:var(--primary);font-weight:700;margin-top:10px;"></div>
+        <div class="flex-wrap" style="justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('bulk-photos-modal')">Cancelar</button>
+          <button type="button" id="bp-apply-btn" class="btn btn-primary btn-sm" onclick="applyBulkPhotoMatches()">Salvar Fotos Encontradas</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Licença -->
   <div class="modal-backdrop" id="license-modal">
@@ -3868,12 +3936,21 @@
         return baseSlug;
       }
       let candidate = baseSlug;
+      const slugOkKey = `sf_slug_ok_${lojaId}_${baseSlug}`;
+      try {
+        const okRaw = safeStorage.getItem(slugOkKey);
+        if (okRaw && (Date.now() - Number(okRaw)) < 86400000) {
+          state.store.slug = baseSlug;
+          return baseSlug;
+        }
+      } catch {}
       for (let i = 1; i <= 15; i++) {
         const ref = fb.doc(fbDb, 'slugs', candidate);
         const snap = await fb.getDoc(ref);
         if (!snap.exists() || snap.data().uid === lojaId) {
           await fb.setDoc(ref, { uid: lojaId, slug: candidate, updatedAt: Date.now() }, { merge: true });
           await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), { slug: candidate }, { merge: true });
+          try { safeStorage.setItem(slugOkKey, String(Date.now())); } catch {}
           state.store.slug = candidate;
           return candidate;
         }
@@ -3887,11 +3964,23 @@
       if (!fb || !fbDb || !rawParam) return;
       let resolvedUid = null;
       const slugCandidate = slugify(rawParam);
-
+      const cacheKey = 'sf_slug_cache_' + slugCandidate;
       try {
-        const sSnap = await fb.getDoc(fb.doc(fbDb, 'slugs', slugCandidate));
-        if (sSnap.exists() && sSnap.data().uid) resolvedUid = sSnap.data().uid;
+        const cachedRaw = safeStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.uid && (Date.now() - Number(cached.ts || 0)) < 21600000) {
+            resolvedUid = cached.uid;
+          }
+        }
       } catch {}
+
+      if (!resolvedUid) {
+        try {
+          const sSnap = await fb.getDoc(fb.doc(fbDb, 'slugs', slugCandidate));
+          if (sSnap.exists() && sSnap.data().uid) resolvedUid = sSnap.data().uid;
+        } catch {}
+      }
       if (!resolvedUid) {
         try {
           const q = fb.query(fb.collection(fbDb, 'lojas'), fb.where('slug', '==', slugCandidate));
@@ -3906,6 +3995,7 @@
         } catch {}
       }
       if (resolvedUid) {
+        try { safeStorage.setItem(cacheKey, JSON.stringify({ uid: resolvedUid, ts: Date.now() })); } catch {}
         safeStorage.setItem('smartfood_client_locked_slug', slugCandidate);
         await subscribeToStore(resolvedUid);
         if (state.store) {
@@ -4049,7 +4139,10 @@
         }
       }, () => {});
 
-      const ordersQ = fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'));
+      const isMerchantActive = (appScreen === 'merchant') || (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel());
+      const ordersQ = isMerchantActive
+        ? fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'), fb.limit(120))
+        : fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'), fb.limit(20));
       unsubOrders = fb.onSnapshot(ordersQ, (snap) => {
         const fetched = [];
         const newArrivals = [];
@@ -4670,8 +4763,8 @@
           `).join('');
 
       host.innerHTML = `
-        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="height:105px;${state.store.customBanner ? `background-image:url('${state.store.customBanner}');` : ''}"></div>
-        <div class="store-card" style="margin:-40px 12px 12px;">
+        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="${state.store.customBanner ? `height:auto;aspect-ratio:3/1;background-position:center center;background-image:url('${state.store.customBanner}');` : 'height:105px;'}"></div>
+        <div class="store-card" style="margin:${state.store.customBanner ? '14px' : '-40px'} 12px 12px;">
           <div class="store-logo-wrap">${logoHtml}</div>
           <div class="store-name">${state.store.name}</div>
           <div class="store-address-row">${state.store.city}</div>
@@ -5115,6 +5208,213 @@
       showToast(`${paused.length} produto(s) reativado(s)!`, 'success');
     }
 
+    let __pendingBulkPhotoMatches = [];
+
+    function normalizeMatchKey(raw) {
+      const base = String(raw || '').replace(/\.[^.]+$/, '');
+      return base
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/^\s*\d{1,3}\s*(?:[\-–—.:)\]]+|\s+)(?=\S)/, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function compressProductPhotoDataUrl(dataUrl, maxDim = 640, maxChars = 150000) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const attempts = [
+              { dim: maxDim, q: 0.78 },
+              { dim: 520, q: 0.70 },
+              { dim: 420, q: 0.62 }
+            ];
+            let out = '';
+            for (const att of attempts) {
+              const scale = Math.min(1, att.dim / Math.max(img.width || 1, img.height || 1));
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const webp = canvas.toDataURL('image/webp', att.q);
+              out = (webp && webp.startsWith('data:image/webp')) ? webp : canvas.toDataURL('image/jpeg', att.q);
+              if (out.length <= maxChars) return resolve(out);
+            }
+            resolve(out);
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function openBulkPhotoFolderPicker() {
+      const inp = document.getElementById('bulk-photo-folder-input');
+      if (window.showDirectoryPicker) {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+          const files = [];
+          const walk = async (handle) => {
+            for await (const [name, entry] of handle.entries()) {
+              if (entry.kind === 'file') {
+                const file = await entry.getFile();
+                if (file && (String(file.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(file.name))) {
+                  files.push(file);
+                }
+              } else if (entry.kind === 'directory') {
+                await walk(entry);
+              }
+            }
+          };
+          await walk(dirHandle);
+          await processBulkPhotoFiles(files, dirHandle.name || 'pasta');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    async function handleBulkPhotoFolderInput(ev) {
+      const files = Array.from(ev?.target?.files || []).filter(f =>
+        f && (String(f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(f.name))
+      );
+      if (ev?.target) ev.target.value = '';
+      await processBulkPhotoFiles(files, 'pasta selecionada');
+    }
+
+    async function processBulkPhotoFiles(files, folderLabel = 'pasta') {
+      if (!files.length) {
+        showToast('Nenhuma imagem encontrada na pasta selecionada.', 'error');
+        return;
+      }
+      const products = Array.isArray(state.products) ? state.products : [];
+      if (!products.length) {
+        showToast('Nenhum produto cadastrado para vincular fotos.', 'error');
+        return;
+      }
+
+      const prodByKey = new Map();
+      products.forEach(p => {
+        const clean = typeof stripLeadingItemNumber === 'function' ? stripLeadingItemNumber(p.name) : p.name;
+        const k = normalizeMatchKey(clean);
+        if (k && !prodByKey.has(k)) prodByKey.set(k, p);
+        const rawK = normalizeMatchKey(p.name);
+        if (rawK && !prodByKey.has(rawK)) prodByKey.set(rawK, p);
+      });
+
+      const matches = [];
+      const unmatched = [];
+      const seenProdIds = new Set();
+
+      for (const file of files) {
+        const k = normalizeMatchKey(file.name);
+        let prod = prodByKey.get(k);
+        if (!prod && k.length >= 4) {
+          prod = products.find(p => {
+            const pk = normalizeMatchKey(typeof stripLeadingItemNumber === 'function' ? stripLeadingItemNumber(p.name) : p.name);
+            return pk && (pk.includes(k) || k.includes(pk));
+          });
+        }
+        if (prod && !seenProdIds.has(prod.id)) {
+          seenProdIds.add(prod.id);
+          matches.push({ product: prod, file, fileName: file.name });
+        } else {
+          unmatched.push(file.name);
+        }
+      }
+
+      __pendingBulkPhotoMatches = matches;
+
+      const sumEl = document.getElementById('bp-summary');
+      const listEl = document.getElementById('bp-list');
+      const progEl = document.getElementById('bp-progress');
+      const btnEl = document.getElementById('bp-apply-btn');
+      if (progEl) progEl.textContent = '';
+      if (btnEl) {
+        btnEl.disabled = matches.length === 0;
+        btnEl.textContent = matches.length ? `Salvar ${matches.length} Foto(s)` : 'Nenhuma Correspondência';
+      }
+      if (sumEl) {
+        sumEl.innerHTML = `Pasta <strong>${folderLabel}</strong>: <strong>${files.length}</strong> imagem(ns) lida(s) • <strong style="color:var(--success);">${matches.length}</strong> item(ns) encontrado(s) • <strong>${unmatched.length}</strong> sem correspondência.`;
+      }
+      if (listEl) {
+        const matchedHtml = matches.map(m => `
+          <div class="card flex-between" style="padding:8px 12px;margin:0;gap:10px;">
+            <div style="min-width:0;">
+              <strong style="font-size:13px;">${typeof stripLeadingItemNumber === 'function' ? stripLeadingItemNumber(m.product.name) : m.product.name}</strong>
+              <div style="font-size:11px;color:var(--text-muted);">${m.product.category || 'Geral'} • arquivo: <code>${m.fileName}</code></div>
+            </div>
+            <span class="badge badge-success">Encontrado</span>
+          </div>
+        `).join('');
+        const unmatchedHtml = unmatched.length
+          ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Sem item correspondente (${unmatched.length}): ${unmatched.slice(0, 12).join(', ')}${unmatched.length > 12 ? '...' : ''}</div>`
+          : '';
+        listEl.innerHTML = (matchedHtml || '<div style="font-size:12px;color:var(--text-muted);">Nenhum arquivo bateu com o nome de algum produto cadastrado.</div>') + unmatchedHtml;
+      }
+      openModal('bulk-photos-modal');
+    }
+
+    async function applyBulkPhotoMatches() {
+      if (!Array.isArray(__pendingBulkPhotoMatches) || !__pendingBulkPhotoMatches.length) return;
+      const btnEl = document.getElementById('bp-apply-btn');
+      const progEl = document.getElementById('bp-progress');
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Enviando...'; }
+
+      let savedCount = 0;
+      const total = __pendingBulkPhotoMatches.length;
+
+      for (let i = 0; i < total; i++) {
+        const item = __pendingBulkPhotoMatches[i];
+        if (progEl) progEl.textContent = `Processando ${i + 1} de ${total}: ${item.fileName}...`;
+        try {
+          const rawUrl = await readFileAsDataUrl(item.file);
+          const photoData = await compressProductPhotoDataUrl(rawUrl);
+          item.product.photo = photoData;
+          if (fb && fbDb && state.activeLojaId && state.activeLojaId !== 'local_default') {
+            await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId, 'produtos', item.product.id), {
+              photo: photoData,
+              updatedAt: Date.now()
+            }, { merge: true });
+          }
+          savedCount++;
+        } catch (err) {
+          console.warn('Erro ao salvar foto do item', item.product?.name, err);
+        }
+      }
+
+      markStoreDirty('products');
+      saveLocalBackup();
+      clearStoreDirty('products');
+      renderMerchantProducts();
+      renderCatalog();
+      renderPromos();
+      if (merchantTab === 'menu') renderMerchantMenuPreview();
+      if (progEl) progEl.textContent = `Concluído: ${savedCount} de ${total} foto(s) salva(s).`;
+      showToast(`${savedCount} foto(s) vinculada(s) e salva(s)!`, 'success');
+      setTimeout(() => closeModal('bulk-photos-modal'), 700);
+    }
+
     function renderMerchantProducts() {
       const term = (document.getElementById('merchant-prod-search')?.value || '').trim().toLowerCase();
       const box = document.getElementById('merchant-products-list');
@@ -5221,8 +5521,10 @@
       }
 
       const addonsBox = document.getElementById('pe-addons-list');
-      addonsBox.innerHTML = '';
-      (p && Array.isArray(p.addons) ? p.addons : []).forEach(a => addEditorAddonRow(a.name, a.price));
+      if (addonsBox) {
+        addonsBox.innerHTML = '';
+        (p && Array.isArray(p.addons) ? p.addons : []).forEach(a => addEditorAddonRow(a.name, a.price));
+      }
       openModal('product-editor-modal');
     
       try { if (typeof populateComboEditor === 'function') populateComboEditor(p || null); } catch (e) {}
@@ -5400,7 +5702,7 @@
         <input type="number" step="0.5" class="pe-addon-price" placeholder="R$" value="${price}" style="flex:1;" />
         <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">×</button>
       `;
-      document.getElementById('pe-addons-list').appendChild(row);
+      const _addonsListEl = document.getElementById('pe-addons-list'); if (_addonsListEl) _addonsListEl.appendChild(row);
     }
 
     async function saveProductFromEditor() {
@@ -5798,6 +6100,127 @@
       renderStoreHeader();
       showToast('Configurações salvas!', 'success');
     }
+    function openResetCatalogModal() {
+      const user = state?.currentUser || fbAuth?.currentUser || null;
+      const infoEl = document.getElementById('rc-account-info');
+      const passEl = document.getElementById('rc-firebase-pass');
+      const errEl = document.getElementById('rc-error-msg');
+      const btn = document.getElementById('rc-confirm-btn');
+      if (passEl) passEl.value = '';
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+      if (btn) { btn.disabled = false; btn.textContent = 'Confirmar e Zerar Tudo'; }
+      if (infoEl) {
+        infoEl.innerHTML = user?.email
+          ? `Conta autenticada: <strong>${user.email}</strong>`
+          : '<span style="color:var(--danger);font-weight:700;">Você precisa estar conectado com sua conta Firebase para liberar esta ação.</span>';
+      }
+      openModal('reset-catalog-modal');
+      setTimeout(() => { passEl?.focus(); }, 100);
+    }
+
+    async function confirmResetCatalogWithFirebasePassword() {
+      const passEl = document.getElementById('rc-firebase-pass');
+      const errEl = document.getElementById('rc-error-msg');
+      const btn = document.getElementById('rc-confirm-btn');
+      const setErr = (msg) => {
+        if (!errEl) return;
+        errEl.textContent = msg || '';
+        errEl.classList.toggle('hidden', !msg);
+      };
+      setErr('');
+
+      const password = String(passEl?.value || '');
+      if (!password) {
+        setErr('Informe a senha da sua conta Firebase.');
+        passEl?.focus();
+        return;
+      }
+
+      const user = fbAuth?.currentUser || state?.currentUser || null;
+      if (!fb || !fbAuth || !fbDb || !user || !user.email) {
+        setErr('É necessário estar conectado à sua conta Firebase para validar a senha.');
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Validando senha...'; }
+      try {
+        const cred = fb.EmailAuthProvider.credential(user.email, password);
+        await fb.reauthenticateWithCredential(user, cred);
+      } catch (err) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirmar e Zerar Tudo'; }
+        const code = String(err?.code || '');
+        if (code.includes('too-many-requests')) {
+          setErr('Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.');
+        } else {
+          setErr('Senha incorreta. Ação bloqueada.');
+        }
+        passEl?.focus();
+        return;
+      }
+
+      if (btn) btn.textContent = 'Zerando cadastros...';
+      const lojaId = state.activeLojaId || user.uid;
+      try {
+        markStoreDirty('products', 'categories', 'customers', 'store');
+
+        // 1. Apaga todos os documentos da subcoleção produtos
+        if (lojaId && lojaId !== 'local_default') {
+          try {
+            const prodSnap = await fb.getDocs(fb.collection(fbDb, 'lojas', lojaId, 'produtos'));
+            const prodDeletes = [];
+            prodSnap.forEach(d => prodDeletes.push(fb.deleteDoc(d.ref)));
+            if (prodDeletes.length) await Promise.all(prodDeletes);
+          } catch (e) { console.warn('Erro ao limpar produtos no Firestore:', e); }
+
+          // 2. Apaga todos os documentos da subcoleção clientes_portal
+          try {
+            const cliSnap = await fb.getDocs(fb.collection(fbDb, 'lojas', lojaId, 'clientes_portal'));
+            const cliDeletes = [];
+            cliSnap.forEach(d => cliDeletes.push(fb.deleteDoc(d.ref)));
+            if (cliDeletes.length) await Promise.all(cliDeletes);
+          } catch (e) { console.warn('Erro ao limpar clientes_portal no Firestore:', e); }
+
+          // 3. Zera categorias e lista de clientes no documento principal da loja
+          await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), {
+            customers: [],
+            customCategories: [],
+            categoryOrder: [],
+            deletedCategories: [],
+            visibleCategories: {},
+            categoriesInitialized: true,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+
+        // 4. Zera estado local
+        state.products = [];
+        state.customers = [];
+        state.customCategories = [];
+        state.categoryOrder = [];
+        state.deletedCategories = [];
+        state.visibleCategories = {};
+        state.categoriesInitialized = true;
+        state.selectedCatalogCategory = '';
+        state.cart = [];
+        state.pdvCart = [];
+
+        clearStoreDirty('products', 'categories', 'customers', 'store');
+        saveLocalBackup();
+        renderAllUI();
+        if (typeof renderClientsList === 'function') renderClientsList();
+        if (typeof renderCategoryManagerList === 'function') renderCategoryManagerList();
+        if (typeof refreshCategoryDatalist === 'function') refreshCategoryDatalist();
+
+        closeModal('reset-catalog-modal');
+        showToast('Produtos, categorias e clientes zerados com sucesso!', 'success');
+      } catch (err) {
+        console.error('Erro ao zerar cadastros:', err);
+        setErr('Erro ao concluir a limpeza na nuvem. Verifique sua conexão e tente novamente.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirmar e Zerar Tudo'; }
+      }
+    }
+
 
     /* 11. VISÃO DO CLIENTE (CARDÁPIO, SACOLA E CHECKOUT PERSISTENTE) */
     function renderStoreHeader() {
