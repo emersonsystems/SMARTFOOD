@@ -2352,7 +2352,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="lic-key-input">Chave de Ativação</label>
-          <input type="text" id="lic-key-input" placeholder="SMARTFOOD-VALIDADE-XXXX-XXXX-XXXX" style="font-family:monospace;text-transform:uppercase;" />
+          <input type="text" id="lic-key-input" placeholder="SMARTFOOD-VALIDADE-XXXX-XXXX-XXXX ou SFM49..." style="font-family:monospace;" />
         </div>
         <button type="button" class="btn btn-primary btn-block" onclick="activateMasterKey()">Validar e Ativar Licença</button>
         <button type="button" class="btn btn-success btn-block" style="margin-top:8px;" onclick="abrirWhatsAppLicenca()">Solicitar Licença (22) 99831-1025</button>
@@ -3682,7 +3682,8 @@
     }
     function copyDeviceId() { copyText(getOrCreateDeviceId(), 'ID do dispositivo copiado!'); }
     async function activateMasterKey() {
-      const key = document.getElementById('lic-key-input').value.trim().toUpperCase();
+      const rawKey = document.getElementById('lic-key-input').value.trim();
+      const key = rawKey.toUpperCase().startsWith('SFM49.') ? rawKey : rawKey.toUpperCase();
       const res = await verifyLicenseKey(key);
       if (!res.ok) { showToast(res.reason, 'error'); return; }
       safeStorage.setItem('smartfood_license_key', key);
