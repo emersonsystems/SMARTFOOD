@@ -693,7 +693,7 @@
       background-repeat: no-repeat;
     }
     .store-banner.has-custom-banner::after {
-      background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.25) 0%, rgba(9, 11, 18, 0.08) 55%, rgba(9, 11, 18, 0.35) 100%);
+      background-image: linear-gradient(180deg, rgba(9, 11, 18, 0.14) 0%, rgba(9, 11, 18, 0.02) 55%, rgba(9, 11, 18, 0.18) 100%);
       background-size: auto;
     }
 
@@ -745,9 +745,16 @@
       background: linear-gradient(135deg, #0d0d0d 0%, #6b0f0f 58%, #d62828 100%);
     }
     #client-view .store-banner.has-custom-banner {
-      height: 176px;
-      background-size: 100% auto;
+      height: auto;
+      aspect-ratio: 3 / 1;
+      min-height: 120px;
+      max-height: 170px;
+      background-size: cover;
       background-position: center center;
+    }
+    #client-view .store-banner.has-custom-banner + .store-card {
+      margin-top: 16px;
+      padding-top: 52px;
     }
     .banner-btn {
       position: relative;
@@ -3577,8 +3584,44 @@
       return { valid: false };
     }
 
+    async function verifyMasterPlanKey(clean) {
+      const parts = clean.split('.');
+      if (parts.length !== 3 || parts[0] !== 'SFM49') return null;
+      const [, payloadB64, sig] = parts;
+      const key = await crypto.subtle.importKey(
+        'raw', new TextEncoder().encode(LICENSE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+      );
+      const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
+      const expectedSig = btoa(String.fromCharCode(...new Uint8Array(mac)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 16);
+      if (sig !== expectedSig) return { ok: false, reason: 'Assinatura de chave mestre inválida.' };
+      let payload;
+      try {
+        const pad = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(pad + '='.repeat((4 - pad.length % 4) % 4));
+        payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+      } catch {
+        return { ok: false, reason: 'Dados da chave mestre corrompidos.' };
+      }
+      if (payload.p !== 'MENSAL_49_90' || Number(payload.v) !== 49.9) {
+        return { ok: false, reason: 'Chave não corresponde ao plano de R$ 49,90/mês.' };
+      }
+      if (payload.s !== 'ALL_STORES' && payload.l !== '*' && payload.l !== LOCKED_STORE_SLUG) {
+        return { ok: false, reason: 'Chave mestre não autorizada para esta loja.' };
+      }
+      const expDate = new Date(Number(payload.e || 0));
+      if (!Number.isFinite(expDate.getTime()) || Date.now() > expDate.getTime()) {
+        return { ok: false, reason: 'Chave mestre expirada.' };
+      }
+      return { ok: true, vitalicio: false, date: expDate, master4990: true };
+    }
+
     async function verifyLicenseKey(rawKey) {
       const clean = String(rawKey || '').trim().toUpperCase();
+      if (clean.startsWith('SFM49.')) {
+        const masterRes = await verifyMasterPlanKey(clean);
+        if (masterRes) return masterRes;
+      }
       const parts = clean.split('-');
       if (parts.length !== 5 || parts[0] !== LICENSE_SYSTEM) return { ok: false, reason: 'Formato de chave inválido.' };
       const validade = parts[1];
@@ -3745,12 +3788,21 @@
         return baseSlug;
       }
       let candidate = baseSlug;
+      const slugOkKey = `sf_slug_ok_${lojaId}_${baseSlug}`;
+      try {
+        const okRaw = safeStorage.getItem(slugOkKey);
+        if (okRaw && (Date.now() - Number(okRaw)) < 86400000) {
+          state.store.slug = baseSlug;
+          return baseSlug;
+        }
+      } catch {}
       for (let i = 1; i <= 15; i++) {
         const ref = fb.doc(fbDb, 'slugs', candidate);
         const snap = await fb.getDoc(ref);
         if (!snap.exists() || snap.data().uid === lojaId) {
           await fb.setDoc(ref, { uid: lojaId, slug: candidate, updatedAt: Date.now() }, { merge: true });
           await fb.setDoc(fb.doc(fbDb, 'lojas', lojaId), { slug: candidate }, { merge: true });
+          try { safeStorage.setItem(slugOkKey, String(Date.now())); } catch {}
           state.store.slug = candidate;
           return candidate;
         }
@@ -3764,11 +3816,23 @@
       if (!fb || !fbDb || !rawParam) return;
       let resolvedUid = null;
       const slugCandidate = slugify(rawParam);
-
+      const cacheKey = 'sf_slug_cache_' + slugCandidate;
       try {
-        const sSnap = await fb.getDoc(fb.doc(fbDb, 'slugs', slugCandidate));
-        if (sSnap.exists() && sSnap.data().uid) resolvedUid = sSnap.data().uid;
+        const cachedRaw = safeStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.uid && (Date.now() - Number(cached.ts || 0)) < 21600000) {
+            resolvedUid = cached.uid;
+          }
+        }
       } catch {}
+
+      if (!resolvedUid) {
+        try {
+          const sSnap = await fb.getDoc(fb.doc(fbDb, 'slugs', slugCandidate));
+          if (sSnap.exists() && sSnap.data().uid) resolvedUid = sSnap.data().uid;
+        } catch {}
+      }
       if (!resolvedUid) {
         try {
           const q = fb.query(fb.collection(fbDb, 'lojas'), fb.where('slug', '==', slugCandidate));
@@ -3783,6 +3847,7 @@
         } catch {}
       }
       if (resolvedUid) {
+        try { safeStorage.setItem(cacheKey, JSON.stringify({ uid: resolvedUid, ts: Date.now() })); } catch {}
         safeStorage.setItem('smartfood_client_locked_slug', slugCandidate);
         await subscribeToStore(resolvedUid);
         if (state.store) {
@@ -3900,7 +3965,10 @@
         }
       }, () => {});
 
-      const ordersQ = fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'));
+      const isMerchantActive = (appScreen === 'merchant') || (typeof wantsMerchantPanel === 'function' && wantsMerchantPanel());
+      const ordersQ = isMerchantActive
+        ? fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'), fb.limit(120))
+        : fb.query(fb.collection(fbDb, 'lojas', lojaId, 'pedidos'), fb.orderBy('createdAt', 'desc'), fb.limit(20));
       unsubOrders = fb.onSnapshot(ordersQ, (snap) => {
         const fetched = [];
         const newArrivals = [];
@@ -4501,8 +4569,8 @@
           `).join('');
 
       host.innerHTML = `
-        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="height:105px;${state.store.customBanner ? `background-image:url('${state.store.customBanner}');` : ''}"></div>
-        <div class="store-card" style="margin:-40px 12px 12px;">
+        <div class="store-banner${state.store.customBanner ? ' has-custom-banner' : ''}" style="${state.store.customBanner ? `height:auto;aspect-ratio:3/1;background-position:center center;background-image:url('${state.store.customBanner}');` : 'height:105px;'}"></div>
+        <div class="store-card" style="margin:${state.store.customBanner ? '14px' : '-40px'} 12px 12px;">
           <div class="store-logo-wrap">${logoHtml}</div>
           <div class="store-name">${state.store.name}</div>
           <div class="store-address-row">${state.store.city}</div>
