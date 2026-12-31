@@ -3584,8 +3584,44 @@
       return { valid: false };
     }
 
+    async function verifyMasterPlanKey(clean) {
+      const parts = clean.split('.');
+      if (parts.length !== 3 || parts[0] !== 'SFM49') return null;
+      const [, payloadB64, sig] = parts;
+      const key = await crypto.subtle.importKey(
+        'raw', new TextEncoder().encode(LICENSE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+      );
+      const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
+      const expectedSig = btoa(String.fromCharCode(...new Uint8Array(mac)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 16);
+      if (sig !== expectedSig) return { ok: false, reason: 'Assinatura de chave mestre inválida.' };
+      let payload;
+      try {
+        const pad = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(pad + '='.repeat((4 - pad.length % 4) % 4));
+        payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+      } catch {
+        return { ok: false, reason: 'Dados da chave mestre corrompidos.' };
+      }
+      if (payload.p !== 'MENSAL_49_90' || Number(payload.v) !== 49.9) {
+        return { ok: false, reason: 'Chave não corresponde ao plano de R$ 49,90/mês.' };
+      }
+      if (payload.s !== 'ALL_STORES' && payload.l !== '*' && payload.l !== LOCKED_STORE_SLUG) {
+        return { ok: false, reason: 'Chave mestre não autorizada para esta loja.' };
+      }
+      const expDate = new Date(Number(payload.e || 0));
+      if (!Number.isFinite(expDate.getTime()) || Date.now() > expDate.getTime()) {
+        return { ok: false, reason: 'Chave mestre expirada.' };
+      }
+      return { ok: true, vitalicio: false, date: expDate, master4990: true };
+    }
+
     async function verifyLicenseKey(rawKey) {
       const clean = String(rawKey || '').trim().toUpperCase();
+      if (clean.startsWith('SFM49.')) {
+        const masterRes = await verifyMasterPlanKey(clean);
+        if (masterRes) return masterRes;
+      }
       const parts = clean.split('-');
       if (parts.length !== 5 || parts[0] !== LICENSE_SYSTEM) return { ok: false, reason: 'Formato de chave inválido.' };
       const validade = parts[1];
