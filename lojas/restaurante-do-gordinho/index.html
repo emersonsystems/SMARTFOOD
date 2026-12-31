@@ -3584,9 +3584,10 @@
       return { valid: false };
     }
 
-    async function verifyMasterPlanKey(clean) {
-      const parts = clean.split('.');
-      if (parts.length !== 3 || parts[0] !== 'SFM49') return null;
+    async function verifyMasterPlanKey(rawOrClean) {
+      const raw = String(rawOrClean || '').trim();
+      const parts = raw.split('.');
+      if (parts.length !== 3 || parts[0].toUpperCase() !== 'SFM49') return null;
       const [, payloadB64, sig] = parts;
       const key = await crypto.subtle.importKey(
         'raw', new TextEncoder().encode(LICENSE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
@@ -3594,7 +3595,9 @@
       const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
       const expectedSig = btoa(String.fromCharCode(...new Uint8Array(mac)))
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 16);
-      if (sig !== expectedSig) return { ok: false, reason: 'Assinatura de chave mestre inválida.' };
+      if (sig !== expectedSig && sig.toUpperCase() !== expectedSig.toUpperCase()) {
+        return { ok: false, reason: 'Assinatura de chave mestre inválida.' };
+      }
       let payload;
       try {
         const pad = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
@@ -3617,9 +3620,10 @@
     }
 
     async function verifyLicenseKey(rawKey) {
-      const clean = String(rawKey || '').trim().toUpperCase();
+      const rawTrimmed = String(rawKey || '').trim();
+      const clean = rawTrimmed.toUpperCase();
       if (clean.startsWith('SFM49.')) {
-        const masterRes = await verifyMasterPlanKey(clean);
+        const masterRes = await verifyMasterPlanKey(rawTrimmed);
         if (masterRes) return masterRes;
       }
       const parts = clean.split('-');
