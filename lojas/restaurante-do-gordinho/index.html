@@ -9147,30 +9147,6 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         total,
         paymentMethod: payment,
         troco: ''
-      };.getElementById('pdv-obs').value = '';
-      document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
-      renderPdvCartUI();
-
-      const orderNumber = getNextOrderNumberForStore();
-      const kitchenOrder = {
-        id: 'pdv_ord_' + Date.now(),
-        orderNumber,
-        createdAt: Date.now(),
-        dateStr: new Date().toLocaleString('pt-BR'),
-        status: deliveryMode === 'delivery' ? 'novo' : 'preparo',
-        stockDecremented: true,
-        source: 'PDV',
-        customerName: customer || (deliveryMode === 'delivery' ? 'Cliente Entrega (PDV)' : 'Balcão / PDV'),
-        customerPhone: pdvPhone,
-        deliveryMode,
-        neighborhood: deliveryMode === 'delivery' ? (pdvNeighborhood || 'Entrega (PDV)') : 'Retirada no Balcão',
-        endereco: pdvEndereco,
-        items: saleItems,
-        subtotal: total,
-        deliveryFee: 0,
-        total,
-        paymentMethod: payment,
-        troco: ''
       };
       state.orders.unshift(kitchenOrder);
       if (fb && fbDb && state.activeLojaId && state.activeLojaId !== 'local_default') {
