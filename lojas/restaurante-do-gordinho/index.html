@@ -10610,18 +10610,35 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const firstName = String(customerName || '').trim().split(/\s+/)[0] || '';
       const greeting = firstName ? `Olá, ${firstName}!` : 'Olá!';
 
-      const activeProds = (Array.isArray(state.products) ? state.products : [])
-        .filter(p => p && p.active !== false && p.showInMenu !== false);
+      const allActive = (Array.isArray(state.products) ? state.products : [])
+        .filter(p => p && p.active !== false);
       const byCat = {};
-      activeProds.forEach(p => {
-        const cat = String(p.category || 'Cardápio').trim() || 'Cardápio';
+      allActive.forEach(p => {
+        const isMeat = typeof isMeatOrProteinCategory === 'function' && isMeatOrProteinCategory(p.category);
+        if (p.showInMenu === false && !isMeat) return;
+        const cat = isMeat ? 'Proteínas' : (String(p.category || 'Cardápio').trim() || 'Cardápio');
         if (!byCat[cat]) byCat[cat] = [];
-        if (byCat[cat].length < 5) {
+        if (byCat[cat].length < 8) {
           const price = Number(p.promoPrice || p.price || 0);
           byCat[cat].push(`• ${p.name}${price > 0 ? ' — ' + formatBRL(price) : ''}`);
         }
       });
-      const menuLines = Object.keys(byCat).slice(0, 4).map(cat => `*${cat}:*\n` + byCat[cat].join('\n')).join('\n\n');
+
+      const preferredOrder = ['Pratos Principais', 'Proteínas', 'Acompanhamentos', 'Guarnições e Saladas', 'Bebidas'];
+      const catKeys = Object.keys(byCat).sort((a, b) => {
+        const ia = preferredOrder.indexOf(a);
+        const ib = preferredOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b, 'pt-BR');
+      });
+
+      const orderedKeys = catKeys.includes('Proteínas')
+        ? [...new Set(['Pratos Principais', 'Proteínas', ...catKeys.slice(0, 4)])].filter(k => byCat[k]?.length)
+        : catKeys.slice(0, 5);
+
+      const menuLines = orderedKeys.map(cat => `*${cat}:*\n` + byCat[cat].join('\n')).join('\n\n');
 
       if (templateKey === 'promo_7d') {
         return `${greeting} Sentimos sua falta aqui na *${storeName}*! Já faz mais de uma semana do seu último pedido.\n\nConfira o cardápio de hoje e faça seu pedido pelo link:\n${link}${menuLines ? '\n\n' + menuLines : ''}`;
