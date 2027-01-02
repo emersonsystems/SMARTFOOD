@@ -8838,39 +8838,38 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         return item.addonTargetCategories.some(c => String(c || '').trim().toLowerCase() === prodCatLow);
       };
 
-      const isMainDishCat = prodCatLow === 'pratos principais' || prodCatLow.includes('marmit') || prodCatLow.includes('quentinha') || prodCatLow.includes('refei');
+      const isMainDishCat = prodCatLow === 'pratos principais';
       const proteinAddons = [];
       const seenProteinKeys = new Set();
 
-      state.products.filter(p => {
-        if (p.active === false) return false;
-        const nameLow = String(p?.name || '').trim().toLowerCase();
-        if (!isMeatOrProteinCategory(p?.category)) return false;
-        const targets = Array.isArray(p?.addonTargetCategories) ? p.addonTargetCategories : null;
-        const targetMatch = !targets || !targets.length || targets.some(c => String(c || '').trim().toLowerCase() === prodCatLow);
-        if (!isMainDishCat && !targetMatch) return false;
-        if (nameLow === 'carne, frango e linguiça' || nameLow === 'carne, frango e linguica') return false;
-        const label = nameLow.startsWith('carne:') ? p.name : ('Carne: ' + p.name);
-        const key = label.toLowerCase();
-        if (existingAddonNames.has(nameLow) || existingAddonNames.has(key) || seenProteinKeys.has(key)) return false;
-        seenProteinKeys.add(key);
-        return true;
-      }).forEach(p => {
-        proteinAddons.push({ name: String(p.name).toLowerCase().startsWith('carne:') ? p.name : ('Carne: ' + p.name), price: Number(p.price || 0), category: 'Proteínas' });
-      });
-
-      if (isMainDishCat && typeof getPdvProteinOptionsForProduct === 'function') {
-        getPdvProteinOptionsForProduct(prod).forEach(opt => {
-          const label = String(opt?.name || '').trim();
-          if (!label) return;
+      if (isMainDishCat) {
+        state.products.filter(p => {
+          if (p.active === false) return false;
+          const nameLow = String(p?.name || '').trim().toLowerCase();
+          if (!isMeatOrProteinCategory(p?.category)) return false;
+          if (nameLow === 'carne, frango e linguiça' || nameLow === 'carne, frango e linguica') return false;
+          const label = nameLow.startsWith('carne:') ? p.name : ('Carne: ' + p.name);
           const key = label.toLowerCase();
-          if (existingAddonNames.has(key) || seenProteinKeys.has(key)) return;
+          if (existingAddonNames.has(nameLow) || existingAddonNames.has(key) || seenProteinKeys.has(key)) return false;
           seenProteinKeys.add(key);
-          proteinAddons.push({ name: key.startsWith('carne:') ? label : ('Carne: ' + label), price: Number(opt.price || 0), category: 'Proteínas' });
+          return true;
+        }).forEach(p => {
+          proteinAddons.push({ name: String(p.name).toLowerCase().startsWith('carne:') ? p.name : ('Carne: ' + p.name), price: Number(p.price || 0), category: 'Proteínas' });
         });
-      }
 
-      proteinAddons.forEach(pa => baseAddons.push(pa));
+        if (typeof getPdvProteinOptionsForProduct === 'function') {
+          getPdvProteinOptionsForProduct(prod).forEach(opt => {
+            const label = String(opt?.name || '').trim();
+            if (!label) return;
+            const key = label.toLowerCase();
+            if (existingAddonNames.has(key) || seenProteinKeys.has(key)) return;
+            seenProteinKeys.add(key);
+            proteinAddons.push({ name: key.startsWith('carne:') ? label : ('Carne: ' + label), price: Number(opt.price || 0), category: 'Proteínas' });
+          });
+        }
+
+        proteinAddons.forEach(pa => baseAddons.push(pa));
+      }
 
       state.products.filter(p => {
         if (p.active === false) return false;
@@ -8897,7 +8896,9 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       });
 
       const groups = groupAddonsByCategory(baseAddons, prod);
-      if (isMainDishCat && Array.isArray(proteinAddons) && proteinAddons.length) {
+      if (!isMainDishCat) {
+        groups['Proteínas'] = [];
+      } else if (Array.isArray(proteinAddons) && proteinAddons.length) {
         groups['Proteínas'] = groups['Proteínas'] || [];
         const existingProtNames = new Set(groups['Proteínas'].map(x => String(x.displayName || x.name || '').trim().toLowerCase()));
         proteinAddons.forEach(pa => {
@@ -8909,7 +8910,9 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           }
         });
       }
-      const groupOrder = ['Proteínas', 'Adicionais', 'Adicionais / Complementos', 'Acompanhamentos', 'Coberturas', 'Bebidas', 'Guarnições e Saladas'];
+      const groupOrder = isMainDishCat
+        ? ['Proteínas', 'Adicionais', 'Adicionais / Complementos', 'Acompanhamentos', 'Coberturas', 'Bebidas', 'Guarnições e Saladas']
+        : ['Adicionais', 'Adicionais / Complementos', 'Acompanhamentos', 'Coberturas', 'Bebidas', 'Guarnições e Saladas'];
       const visiblePdvGroups = groupOrder.filter(g => groups[g].length > 0 && !shouldHideSideCategoryInModal(g, prod));
       const hasAny = visiblePdvGroups.length > 0;
 
