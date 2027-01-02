@@ -1505,7 +1505,14 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="pdv-customer">Cliente (opcional)</label>
-          <input type="text" id="pdv-customer" placeholder="Ex: Balcão / Nome" />
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+            <input type="text" id="pdv-customer" placeholder="Ex: Balcão / Nome" style="flex:1;" oninput="onPdvCustomerSearchInput(this.value)" autocomplete="off" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="togglePdvCustomerDropdown()">Buscar</button>
+          </div>
+          <select id="pdv-customer-select" onchange="onPdvCustomerSelect()" style="width:100%;font-size:12px;">
+            <option value="">Selecionar cliente cadastrado...</option>
+          </select>
+          <div id="pdv-customer-results" style="display:none;margin-top:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);max-height:170px;overflow-y:auto;"></div>
         </div>
         <div id="pdv-delivery-fields" class="form-group hidden" style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
           <strong style="font-size:12px;display:block;margin-bottom:8px;">Endereço de Entrega (PDV)</strong>
@@ -1700,6 +1707,31 @@
         <div class="report-module-footer">
           <div class="report-module-totals" id="rep-by-customer-footer">Pedidos: 0 • Valor: R$ 0,00</div>
           <button type="button" class="btn btn-outline btn-sm" onclick="exportReportModuleA4Pdf('customers')">Salvar PDF (A4)</button>
+        </div>
+      </div>
+
+      <div class="card" id="rep-churn-card">
+        <div class="flex-between flex-wrap" style="margin-bottom:10px;gap:8px;">
+          <strong style="font-size:14px;">Clientes sem Rotatividade (Promoções / WhatsApp)</strong>
+          <div class="flex-wrap" style="gap:6px;align-items:center;">
+            <select id="rep-churn-days" onchange="renderCustomerChurnReport()" style="padding:5px 8px;font-size:12px;">
+              <option value="7" selected>Sem pedir há 7+ dias</option>
+              <option value="14">Sem pedir há 14+ dias</option>
+              <option value="30">Sem pedir há 30+ dias</option>
+              <option value="0">Nunca pediram / todos inativos</option>
+            </select>
+            <select id="rep-churn-template" onchange="renderCustomerChurnReport()" style="padding:5px 8px;font-size:12px;">
+              <option value="menu_link">Cardápio do Dia + Link</option>
+              <option value="promo_7d">Saudade (7+ dias) + Promo</option>
+              <option value="vip_offer">Oferta Especial / Cupom</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" onclick="copyBroadcastWhatsAppMessage()">Copiar p/ Transmissão</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyCustomerChurnReport()">Copiar Lista</button>
+          </div>
+        </div>
+        <div id="rep-churn-list" style="font-size:13px;"></div>
+        <div class="report-module-footer">
+          <div class="report-module-totals" id="rep-churn-footer">Clientes: 0</div>
         </div>
       </div>
 
@@ -2754,19 +2786,38 @@
             <input type="tel" id="cli-phone" placeholder="(22) 99999-9999" />
           </div>
         </div>
+        <div class="form-group">
+          <label class="form-label" for="cli-cep">Buscar por CEP (ViaCEP)</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" id="cli-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" style="flex:1;" oninput="onClientCepInput(this.value)" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="lookupClientCep()">Buscar CEP</button>
+          </div>
+          <div id="cli-cep-status" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
+        </div>
         <div class="grid-2 form-group">
           <div>
-            <label class="form-label" for="cli-neighborhood">Bairro</label>
-            <input type="text" id="cli-neighborhood" placeholder="Ex: Virgem Santa" />
+            <label class="form-label" for="cli-neighborhood-select">Bairro Cadastrado (Taxa)</label>
+            <select id="cli-neighborhood-select" onchange="onClientNeighborhoodSelect()"></select>
           </div>
+          <div>
+            <label class="form-label" for="cli-neighborhood">Bairro (manual / ajustável)</label>
+            <input type="text" id="cli-neighborhood" placeholder="Ex: Virgem Santa" oninput="onClientManualNeighborhoodInput()" />
+          </div>
+        </div>
+        <div class="grid-2 form-group">
           <div>
             <label class="form-label" for="cli-address">Endereço / Nº</label>
             <input type="text" id="cli-address" placeholder="Rua, nº 123" />
+          </div>
+          <div>
+            <label class="form-label" for="cli-fee-preview">Taxa do Bairro</label>
+            <input type="text" id="cli-fee-preview" readonly value="R$ 0,00" style="opacity:.85;" />
           </div>
         </div>
         <div class="flex-wrap form-group">
           <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveClientRecord()">Salvar Cliente</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="clearClientForm()">Limpar</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="syncCustomersFromOrders(false);renderClientsList();">Importar Pedidos</button>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">
           <strong style="font-size:13px;display:block;margin-bottom:6px;">Clientes Cadastrados</strong>
@@ -4527,6 +4578,7 @@
     }
 
     function switchMerchantTab(tab) {
+      if (tab === 'reports' && typeof renderCustomerChurnReport === 'function') setTimeout(renderCustomerChurnReport, 60);
       merchantTab = tab;
       ['orders', 'products', 'menu', 'cash', 'stock', 'reports', 'settings'].forEach(t => {
         document.getElementById(`mtab-${t}`)?.classList.toggle('hidden', t !== tab);
@@ -4743,6 +4795,7 @@
 
     function renderMerchantOrders() {
       state.orders = deduplicateOrders(state.orders);
+      if (typeof syncCustomersFromOrders === 'function') syncCustomersFromOrders(true);
       updateOrderSeqBadge();
       const newCount = state.orders.filter(o => o.status === 'novo').length;
       if (newCount === 0) stopOrderAlarmLoop();
@@ -8671,6 +8724,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     }
 
     function renderCashRegisterUI() {
+      if (typeof populatePdvCustomerSelect === 'function') populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
       const reg = state.cashRegister || { isOpen: false, openingBalance: 0, movements: [] };
       const sum = getCashSummary();
       const subEl = document.getElementById('cash-status-subtitle');
@@ -8987,6 +9041,35 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       }
       if (typeof updatePdvProteinSummary === 'function') updatePdvProteinSummary();
       updatePdvPreviewTotal();
+      if (isMainDishCat && typeof applyPdvProteinCounterUpgrade === 'function') {
+        applyPdvProteinCounterUpgrade(prod);
+      }
+    }
+
+    function applyPdvProteinCounterUpgrade(prod) {
+      const list = document.getElementById('pdv-addons-list');
+      if (!list) return;
+      const protBox = document.getElementById('pdv-proteins-box');
+      const protNames = new Set();
+      if (protBox) {
+        protBox.querySelectorAll('.pdv-prot-qty').forEach(el => {
+          const n = String(el.dataset.name || '').replace(/^carne:\s*/i, '').trim().toLowerCase();
+          if (n) protNames.add(n);
+        });
+      }
+      // Remove duplicatas em outros blocos do PDV (ex: Adicionais / Complementos)
+      list.querySelectorAll('label').forEach(lbl => {
+        if (protBox && protBox.contains(lbl)) return;
+        const cb = lbl.querySelector('.pdv-addon-cb');
+        const txt = String(cb?.dataset?.name || lbl.textContent || '').replace(/^carne:\s*/i, '').replace(/grátis|\+r\$.*$/i, '').trim().toLowerCase();
+        if (txt && protNames.has(txt)) {
+          const grid = lbl.parentElement;
+          lbl.remove();
+          if (grid && grid.children.length === 0 && grid.parentElement) {
+            grid.parentElement.remove();
+          }
+        }
+      });
     }
 
     function adjustPdvProteinQty(idx, delta) {
@@ -9324,11 +9407,134 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       }
     }
 
+    function normalizePdvCustomerText(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    }
+
+    function populatePdvCustomerSelect(filterText = '', selectedId = '') {
+      const sel = document.getElementById('pdv-customer-select');
+      if (!sel) return;
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const q = normalizePdvCustomerText(filterText);
+      const qDigits = String(filterText || '').replace(/\D/g, '');
+      const filtered = customers.filter(c => {
+        if (!q && !qDigits) return true;
+        const nameMatch = normalizePdvCustomerText(c.name).includes(q);
+        const neighMatch = normalizePdvCustomerText(c.neighborhood).includes(q);
+        const addrMatch = normalizePdvCustomerText(c.address).includes(q);
+        const phoneDigits = String(c.phone || '').replace(/\D/g, '');
+        const phoneMatch = qDigits ? phoneDigits.includes(qDigits) : false;
+        return nameMatch || neighMatch || addrMatch || phoneMatch;
+      });
+      sel.innerHTML = '<option value="">Selecionar cliente cadastrado (' + filtered.length + ')...</option>' + filtered.map(c => {
+        const info = [c.phone, c.neighborhood].filter(Boolean).join(' • ');
+        return `<option value="${String(c.id || '').replace(/"/g, '&quot;')}">${c.name}${info ? ' — ' + info : ''}</option>`;
+      }).join('');
+      if (selectedId) sel.value = selectedId;
+    }
+
+    function renderPdvCustomerResults(filterText = '') {
+      const box = document.getElementById('pdv-customer-results');
+      if (!box) return;
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const q = normalizePdvCustomerText(filterText);
+      const qDigits = String(filterText || '').replace(/\D/g, '');
+      const matches = customers.filter(c => {
+        if (!q && !qDigits) return true;
+        const nameMatch = normalizePdvCustomerText(c.name).includes(q);
+        const neighMatch = normalizePdvCustomerText(c.neighborhood).includes(q);
+        const addrMatch = normalizePdvCustomerText(c.address).includes(q);
+        const phoneDigits = String(c.phone || '').replace(/\D/g, '');
+        const phoneMatch = qDigits ? phoneDigits.includes(qDigits) : false;
+        return nameMatch || neighMatch || addrMatch || phoneMatch;
+      }).slice(0, 8);
+
+      if (!matches.length) {
+        box.innerHTML = '<div style="padding:8px 10px;font-size:12px;color:var(--text-muted);">Nenhum cliente encontrado.</div>';
+        box.style.display = 'block';
+        return;
+      }
+      box.innerHTML = matches.map(c => `
+        <button type="button" onclick="applyPdvCustomerById('${String(c.id || '').replace(/'/g, "\'")}')" style="display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-bottom:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:12px;">
+          <strong>${c.name || 'Cliente'}</strong>${c.phone ? ' • ' + c.phone : ''}
+          <div style="font-size:11px;color:var(--text-muted);">${[c.neighborhood, c.address, c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' • ')}</div>
+        </button>
+      `).join('');
+      box.style.display = 'block';
+    }
+
+    function togglePdvCustomerDropdown() {
+      const box = document.getElementById('pdv-customer-results');
+      if (!box) return;
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+      } else {
+        const val = document.getElementById('pdv-customer')?.value || '';
+        populatePdvCustomerSelect(val);
+        renderPdvCustomerResults(val);
+      }
+    }
+
+    function onPdvCustomerSearchInput(val) {
+      populatePdvCustomerSelect(val);
+      const trimmed = String(val || '').trim();
+      if (trimmed.length >= 1) {
+        renderPdvCustomerResults(trimmed);
+      } else {
+        const box = document.getElementById('pdv-customer-results');
+        if (box) box.style.display = 'none';
+      }
+    }
+
+    function onPdvCustomerSelect() {
+      const sel = document.getElementById('pdv-customer-select');
+      if (!sel || !sel.value) return;
+      applyPdvCustomerById(sel.value);
+    }
+
+    function applyPdvCustomerById(id) {
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const c = customers.find(x => String(x.id) === String(id));
+      if (!c) return;
+      const nameInp = document.getElementById('pdv-customer');
+      if (nameInp) nameInp.value = c.name || '';
+      const sel = document.getElementById('pdv-customer-select');
+      if (sel) sel.value = c.id || '';
+      const resBox = document.getElementById('pdv-customer-results');
+      if (resBox) resBox.style.display = 'none';
+
+      if (c.neighborhood || c.address || c.cep) {
+        const modeEl = document.getElementById('pdv-mode');
+        if (modeEl && modeEl.value !== 'delivery') {
+          modeEl.value = 'delivery';
+          togglePdvDeliveryFields();
+        }
+        const phoneEl = document.getElementById('pdv-phone');
+        const cepEl = document.getElementById('pdv-cep');
+        const neighEl = document.getElementById('pdv-neighborhood');
+        const streetEl = document.getElementById('pdv-street');
+        const numEl = document.getElementById('pdv-number');
+        const refEl = document.getElementById('pdv-ref');
+        if (phoneEl && c.phone) phoneEl.value = c.phone;
+        if (cepEl && c.cep) cepEl.value = c.cep;
+        if (neighEl && c.neighborhood) neighEl.value = c.neighborhood;
+        if (c.address) {
+          const parts = String(c.address).split(',');
+          if (streetEl) streetEl.value = (parts[0] || c.address).trim();
+          if (numEl && parts.length > 1 && !numEl.value.trim()) numEl.value = parts.slice(1).join(',').trim();
+        }
+        populatePdvNeighborhoodSelect(c.neighborhood || '');
+        updatePdvPreviewTotal();
+      }
+      showToast(`Cliente ${c.name} selecionado no PDV.`, 'info');
+    }
+
     function togglePdvDeliveryFields() {
       const mode = document.getElementById('pdv-mode')?.value || 'pickup';
       const box = document.getElementById('pdv-delivery-fields');
       if (box) box.classList.toggle('hidden', mode !== 'delivery');
       if (mode === 'delivery') populatePdvNeighborhoodSelect();
+      populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
       updatePdvPreviewTotal();
     }
 
@@ -9381,6 +9587,8 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('pdv-qty').value = '1';
       if (document.getElementById('pdv-product-search')) document.getElementById('pdv-product-search').value = '';
       if (document.getElementById('pdv-customer')) document.getElementById('pdv-customer').value = '';
+      if (document.getElementById('pdv-customer-select')) document.getElementById('pdv-customer-select').value = '';
+      if (document.getElementById('pdv-customer-results')) document.getElementById('pdv-customer-results').style.display = 'none';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
       ['pdv-cep', 'pdv-phone', 'pdv-neighborhood', 'pdv-street', 'pdv-number', 'pdv-ref'].forEach(id => {
         const el = document.getElementById(id);
@@ -10102,7 +10310,10 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     }
 
     function openClientsModal() {
+      if (typeof populateClientNeighborhoodSelect === 'function') { populateClientNeighborhoodSelect(); updateClientFeePreview(); }
       clearClientForm();
+      renderClientsList();
+      if (typeof syncCustomersFromOrders === 'function') syncCustomersFromOrders(true);
       renderClientsList();
       openModal('clients-modal');
     }
@@ -10111,8 +10322,111 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('cli-id').value = '';
       document.getElementById('cli-name').value = '';
       document.getElementById('cli-phone').value = '';
+      if (document.getElementById('cli-cep')) document.getElementById('cli-cep').value = '';
+      if (document.getElementById('cli-cep-status')) document.getElementById('cli-cep-status').textContent = '';
       document.getElementById('cli-neighborhood').value = '';
       document.getElementById('cli-address').value = '';
+      populateClientNeighborhoodSelect('');
+      updateClientFeePreview();
+    }
+
+    function populateClientNeighborhoodSelect(selectedName = '') {
+      const sel = document.getElementById('cli-neighborhood-select');
+      if (!sel) return;
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      sel.innerHTML = '<option value="">Selecione um bairro cadastrado...</option>' + list.map((n, idx) => {
+        const fee = Number(n.fee || 0);
+        const timeTxt = n.time ? ` • ${n.time}` : '';
+        return `<option value="${idx}">${n.name} — ${formatBRL(fee)}${timeTxt}</option>`;
+      }).join('');
+      const target = selectedName || (document.getElementById('cli-neighborhood')?.value || '').trim();
+      if (target) {
+        const foundIdx = list.findIndex(n => norm(n.name) === norm(target));
+        sel.value = foundIdx >= 0 ? String(foundIdx) : '';
+      }
+    }
+
+    function getClientSelectedFee() {
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const sel = document.getElementById('cli-neighborhood-select');
+      if (sel && sel.value !== '' && list[Number(sel.value)]) {
+        return Number(list[Number(sel.value)].fee || 0);
+      }
+      const manual = (document.getElementById('cli-neighborhood')?.value || '').trim();
+      if (manual) {
+        const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+        const found = list.find(n => norm(n.name) === norm(manual));
+        if (found) return Number(found.fee || 0);
+      }
+      return 0;
+    }
+
+    function updateClientFeePreview() {
+      const el = document.getElementById('cli-fee-preview');
+      if (el) el.value = formatBRL(getClientSelectedFee());
+    }
+
+    function onClientNeighborhoodSelect() {
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const sel = document.getElementById('cli-neighborhood-select');
+      const inp = document.getElementById('cli-neighborhood');
+      if (sel && sel.value !== '' && list[Number(sel.value)] && inp) {
+        inp.value = list[Number(sel.value)].name;
+      }
+      updateClientFeePreview();
+    }
+
+    function onClientManualNeighborhoodInput() {
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const inp = document.getElementById('cli-neighborhood');
+      const sel = document.getElementById('cli-neighborhood-select');
+      if (!inp || !sel) return;
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const idx = list.findIndex(n => norm(n.name) === norm(inp.value));
+      sel.value = idx >= 0 ? String(idx) : '';
+      updateClientFeePreview();
+    }
+
+    function onClientCepInput(raw) {
+      const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+      const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+      const el = document.getElementById('cli-cep');
+      if (el && el.value !== formatted) el.value = formatted;
+      if (digits.length === 8) lookupClientCep();
+    }
+
+    async function lookupClientCep() {
+      const cepEl = document.getElementById('cli-cep');
+      const statusEl = document.getElementById('cli-cep-status');
+      const digits = String(cepEl?.value || '').replace(/\D/g, '');
+      if (digits.length !== 8) {
+        if (statusEl) statusEl.textContent = 'Informe um CEP com 8 dígitos.';
+        return;
+      }
+      if (statusEl) statusEl.textContent = 'Buscando CEP...';
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (!res.ok || data?.erro) {
+          if (statusEl) statusEl.textContent = 'CEP não encontrado.';
+          return;
+        }
+        const addrEl = document.getElementById('cli-address');
+        const neighEl = document.getElementById('cli-neighborhood');
+        if (addrEl && data.logradouro && !addrEl.value.trim()) addrEl.value = data.logradouro;
+        if (neighEl && data.bairro) neighEl.value = data.bairro;
+        populateClientNeighborhoodSelect(data.bairro || '');
+        updateClientFeePreview();
+        const fee = getClientSelectedFee();
+        if (statusEl) {
+          statusEl.textContent = data.bairro
+            ? `Encontrado: ${data.bairro} • Taxa: ${formatBRL(fee)}`
+            : `Encontrado: ${data.localidade || ''}`;
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = 'Falha ao consultar CEP.';
+      }
     }
 
     async function saveClientRecord() {
@@ -10120,11 +10434,15 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const phone = (document.getElementById('cli-phone')?.value || '').trim();
       if (!name || !phone) { showToast('Informe nome e telefone do cliente.', 'error'); return; }
       const id = document.getElementById('cli-id').value || ('cli_' + Date.now());
+      const neighborhood = (document.getElementById('cli-neighborhood')?.value || '').trim();
+      const deliveryFee = getClientSelectedFee();
       const rec = {
         id,
         name,
         phone,
-        neighborhood: (document.getElementById('cli-neighborhood')?.value || '').trim(),
+        cep: (document.getElementById('cli-cep')?.value || '').trim(),
+        neighborhood,
+        deliveryFee,
         address: (document.getElementById('cli-address')?.value || '').trim()
       };
       const idx = state.customers.findIndex(c => c.id === id);
@@ -10145,8 +10463,11 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('cli-id').value = c.id;
       document.getElementById('cli-name').value = c.name || '';
       document.getElementById('cli-phone').value = c.phone || '';
+      if (document.getElementById('cli-cep')) document.getElementById('cli-cep').value = c.cep || '';
       document.getElementById('cli-neighborhood').value = c.neighborhood || '';
       document.getElementById('cli-address').value = c.address || '';
+      populateClientNeighborhoodSelect(c.neighborhood || '');
+      updateClientFeePreview();
     }
 
     async function deleteClientRecord(id) {
@@ -10154,6 +10475,393 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       await persistStoreSettings();
       renderClientsList();
       showToast('Cliente removido.', 'info');
+    }
+
+    let __sfCustomersSyncTimer = null;
+    let __sfCustomersSyncHash = '';
+    function scheduleCustomersCloudSync(delayMs = 1800) {
+      try {
+        if (!fb || !fbDb || !state.activeLojaId || state.activeLojaId === 'local_default') return;
+        const payload = (Array.isArray(state.customers) ? state.customers : []).slice(0, 200);
+        const sig = JSON.stringify(payload.map(c => [c.id, c.name, c.phone, c.cep, c.neighborhood, c.address, c.deliveryFee]));
+        if (sig === __sfCustomersSyncHash) return;
+        if (__sfCustomersSyncTimer) clearTimeout(__sfCustomersSyncTimer);
+        __sfCustomersSyncTimer = setTimeout(async () => {
+          __sfCustomersSyncTimer = null;
+          try {
+            if (!fb || !fbDb || !state.activeLojaId || state.activeLojaId === 'local_default') return;
+            const latest = (Array.isArray(state.customers) ? state.customers : []).slice(0, 200);
+            const latestSig = JSON.stringify(latest.map(c => [c.id, c.name, c.phone, c.cep, c.neighborhood, c.address, c.deliveryFee]));
+            if (latestSig === __sfCustomersSyncHash) return;
+            await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId), { customers: latest }, { merge: true });
+            __sfCustomersSyncHash = latestSig;
+          } catch {}
+        }, delayMs);
+      } catch {}
+    }
+
+    function syncCustomersFromOrders(silent = true) {
+      if (!Array.isArray(state.customers)) state.customers = [];
+      const orders = Array.isArray(state.orders) ? state.orders : [];
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const normNeigh = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const neighborhoods = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+
+      const ignoredNames = new Set(['balcao', 'balcão', 'balcao / pdv', 'balcão / pdv', 'cliente entrega (pdv)', 'cliente', '']);
+      let added = 0;
+      let updated = 0;
+
+      orders.forEach((o, idx) => {
+        if (!o || o.status === 'cancelado') return;
+        const rawName = String(o.customerName || o.clienteNome || o.customer || '').trim();
+        const nameLow = normName(rawName);
+        if (!rawName || ignoredNames.has(nameLow)) return;
+
+        const phone = String(o.customerPhone || o.clienteTelefone || o.phone || '').trim();
+        const phoneDigits = normPhone(phone);
+        const addrObj = (o.endereco && typeof o.endereco === 'object') ? o.endereco : null;
+        const cep = String(addrObj?.cep || o.cep || '').trim();
+        const neighborhood = String(
+          addrObj?.bairro ||
+          o.neighborhood ||
+          (o.deliveryMode === 'pickup' ? '' : '')
+        ).trim();
+        const cleanNeigh = (neighborhood === 'Retirada no Balcão' || neighborhood === 'Entrega (PDV)') ? '' : neighborhood;
+        const address = String(
+          addrObj?.texto ||
+          (addrObj?.rua ? (addrObj.rua + (addrObj.numero ? ', ' + addrObj.numero : '')) : '') ||
+          (typeof o.endereco === 'string' ? o.endereco : '') ||
+          o.address ||
+          ''
+        ).trim();
+
+        const matchedNeigh = cleanNeigh
+          ? neighborhoods.find(n => normNeigh(n.name) === normNeigh(cleanNeigh))
+          : null;
+        const deliveryFee = matchedNeigh
+          ? Number(matchedNeigh.fee || 0)
+          : Number(o.deliveryFee || 0);
+
+        let existingIdx = -1;
+        if (phoneDigits && phoneDigits.length >= 8) {
+          existingIdx = state.customers.findIndex(c => normPhone(c.phone) === phoneDigits);
+        }
+        if (existingIdx < 0 && nameLow) {
+          existingIdx = state.customers.findIndex(c => normName(c.name) === nameLow);
+        }
+
+        if (existingIdx >= 0) {
+          const cur = state.customers[existingIdx];
+          let changed = false;
+          if (!cur.phone && phone) { cur.phone = phone; changed = true; }
+          if (!cur.cep && cep) { cur.cep = cep; changed = true; }
+          if (!cur.neighborhood && cleanNeigh) { cur.neighborhood = cleanNeigh; changed = true; }
+          if (!cur.address && address) { cur.address = address; changed = true; }
+          if ((!cur.deliveryFee || Number(cur.deliveryFee) === 0) && deliveryFee > 0) {
+            cur.deliveryFee = deliveryFee;
+            changed = true;
+          }
+          if (changed) updated++;
+        } else {
+          state.customers.push({
+            id: 'cli_ord_' + (o.id || (Date.now() + '_' + idx)),
+            name: rawName,
+            phone: phone || '',
+            cep: cep || '',
+            neighborhood: cleanNeigh || '',
+            deliveryFee: deliveryFee || 0,
+            address: address || '',
+            source: o.source === 'PDV' ? 'pdv' : 'pedido'
+          });
+          added++;
+        }
+      });
+
+      if (added > 0 || updated > 0) {
+        state.customers = state.customers.slice(0, 500);
+        try { saveLocalBackup(); } catch {}
+        if (typeof populatePdvCustomerSelect === 'function') {
+          populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
+        }
+        if (typeof scheduleCustomersCloudSync === 'function') {
+          scheduleCustomersCloudSync();
+        }
+        if (!silent) {
+          showToast(`Clientes sincronizados: +${added} novo(s), ${updated} atualizado(s).`, 'success');
+        }
+      }
+      return { added, updated };
+    }
+
+    function getStoreOrderLink() {
+      try {
+        const customUrl = String(state.store?.storeUrl || state.store?.publicUrl || '').trim();
+        if (customUrl) return customUrl;
+        const base = window.location.href.split('#')[0];
+        return base;
+      } catch {
+        return 'https://emersonsystems.github.io/SMARTFOOD/';
+      }
+    }
+
+    function getActiveCombosForWhatsApp() {
+      const prods = Array.isArray(state.products) ? state.products : [];
+      return prods.filter(p => {
+        if (!p || p.active === false) return false;
+        const cat = String(p.category || '').toLowerCase();
+        const name = String(p.name || '').toLowerCase();
+        return !!(p.isCombo || cat.includes('combo') || name.includes('combo'));
+      }).slice(0, 6);
+    }
+
+    function getActivePromosForWhatsApp() {
+      const prods = Array.isArray(state.products) ? state.products : [];
+      return prods.filter(p => {
+        if (!p || p.active === false) return false;
+        const price = Number(p.price || 0);
+        const promo = Number(p.promoPrice || 0);
+        return promo > 0 && (price <= 0 || promo < price);
+      }).slice(0, 6);
+    }
+
+    function getActiveCouponsForWhatsApp() {
+      const coupons = Array.isArray(state.coupons) ? state.coupons : [];
+      const now = Date.now();
+      return coupons.filter(c => {
+        if (!c || c.active === false) return false;
+        const code = String(c.code || '').trim();
+        if (!code) return false;
+        if (c.expiresAt) {
+          const exp = typeof c.expiresAt === 'number' ? c.expiresAt : Date.parse(c.expiresAt);
+          if (Number.isFinite(exp) && exp > 0 && exp < now) return false;
+        }
+        if (c.maxUses && Number(c.usedCount || 0) >= Number(c.maxUses)) return false;
+        return true;
+      }).slice(0, 6);
+    }
+
+    function formatCouponLabelForWhatsApp(c) {
+      const code = String(c.code || '').trim().toUpperCase();
+      const type = String(c.type || c.discountType || '').toLowerCase();
+      const val = Number(c.value ?? c.discount ?? 0);
+      if (val > 0) {
+        if (type.includes('percent') || type === '%') return `${code} (${val}% OFF)`;
+        return `${code} (${formatBRL(val)} OFF)`;
+      }
+      return code;
+    }
+
+    function getStorePreposition(storeName) {
+      const n = String(storeName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      // Femininos explícitos (Lanchonete, Padaria, Pizzaria, Confeitaria, Doceria, Cafeteria, Mega Lanches, etc.)
+      if (/\b(lanchonete|padaria|pizzaria|confeitaria|doceria|cafeteria|churrascaria|espetaria|hamburgueria|sorveteria|acaiteria|pastelaria|marmitaria|cozinha|cantina|barraca|casa|loja|mega)\b/.test(n)) {
+        return { de: 'da', em: 'na' };
+      }
+      // Masculinos explícitos (Restaurante, Mercado, Mercadinho, Bar, Boteco, Quiosque, Point, etc.)
+      if (/\b(restaurante|mercadinho|mercado|bar|boteco|quiosque|point|emp[oó]rio|armaz[eé]m|delivery)\b/.test(n)) {
+        return { de: 'do', em: 'no' };
+      }
+      // Padrão para nomes que terminam em 'a' (ex: Dona Maria) -> da / na; caso contrário -> do / no
+      const firstWord = n.split(/\s+/)[0] || '';
+      if (firstWord.endsWith('a')) return { de: 'da', em: 'na' };
+      return { de: 'do', em: 'no' };
+    }
+
+    function buildDailyMenuWhatsAppText(customerName = '', templateKey = 'menu_link') {
+      const storeName = String(state.store?.name || 'Nossa Loja').trim();
+      const prep = getStorePreposition(storeName);
+      const link = getStoreOrderLink();
+      const firstName = String(customerName || '').trim().split(/\s+/)[0] || '';
+      const greeting = firstName ? `Olá, ${firstName}!` : 'Olá!';
+
+      const allActive = (Array.isArray(state.products) ? state.products : [])
+        .filter(p => p && p.active !== false);
+      const byCat = {};
+      allActive.forEach(p => {
+        const isMeat = typeof isMeatOrProteinCategory === 'function' && isMeatOrProteinCategory(p.category);
+        if (p.showInMenu === false && !isMeat) return;
+        const cat = isMeat ? 'Proteínas' : (String(p.category || 'Cardápio').trim() || 'Cardápio');
+        if (!byCat[cat]) byCat[cat] = [];
+        if (byCat[cat].length < 8) {
+          const price = Number(p.promoPrice || p.price || 0);
+          byCat[cat].push(`• ${p.name}${price > 0 ? ' — ' + formatBRL(price) : ''}`);
+        }
+      });
+
+      const preferredOrder = ['Pratos Principais', 'Proteínas', 'Acompanhamentos', 'Guarnições e Saladas', 'Bebidas'];
+      const catKeys = Object.keys(byCat).sort((a, b) => {
+        const ia = preferredOrder.indexOf(a);
+        const ib = preferredOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b, 'pt-BR');
+      });
+
+      const orderedKeys = catKeys.includes('Proteínas')
+        ? [...new Set(['Pratos Principais', 'Proteínas', ...catKeys.slice(0, 4)])].filter(k => byCat[k]?.length)
+        : catKeys.slice(0, 5);
+
+      const menuLines = orderedKeys.map(cat => `*${cat}:*\n` + byCat[cat].join('\n')).join('\n\n');
+
+      const combos = getActiveCombosForWhatsApp();
+      const promos = getActivePromosForWhatsApp();
+      const coupons = getActiveCouponsForWhatsApp();
+
+      const extras = [];
+      if (combos.length) {
+        extras.push('*Combos Ativos:*\n' + combos.map(c => {
+          const pr = Number(c.promoPrice || c.price || 0);
+          let desc = '';
+          if (Array.isArray(c.comboItems) && c.comboItems.length) {
+            desc = ' (' + c.comboItems.map(it => typeof it === 'string' ? it : (it?.name || it?.title || '')).filter(Boolean).join(', ') + ')';
+          } else if (typeof c.comboItems === 'string' && c.comboItems.trim() && c.comboItems.trim() !== '[object Object]') {
+            desc = ' (' + c.comboItems.trim() + ')';
+          }
+          return `• ${c.name}${desc}${pr > 0 ? ' — ' + formatBRL(pr) : ''}`;
+        }).join('\n'));
+      }
+      if (promos.length) {
+        extras.push('*Promoções do Dia:*\n' + promos.map(p => {
+          const orig = Number(p.price || 0);
+          const pr = Number(p.promoPrice || 0);
+          return `• ${p.name}: ~${orig > 0 ? formatBRL(orig) : ''}~ *${formatBRL(pr)}*`;
+        }).join('\n'));
+      }
+      if (coupons.length) {
+        extras.push('*Cupons Ativos:*\n' + coupons.map(c => `• ${formatCouponLabelForWhatsApp(c)}`).join('\n'));
+      }
+      const extrasBlock = extras.length ? '\n\n' + extras.join('\n\n') : '';
+
+      if (templateKey === 'promo_7d') {
+        const promoCallout = coupons.length
+          ? `Use o cupom *${formatCouponLabelForWhatsApp(coupons[0])}* no checkout!`
+          : (promos.length ? 'Temos promoções ativas hoje!' : '');
+        return `${greeting} Sentimos sua falta aqui ${prep.em} *${storeName}*! Já faz mais de uma semana do seu último pedido.${promoCallout ? ' ' + promoCallout : ''}\n\nConfira o cardápio de hoje e faça seu pedido pelo link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
+      }
+      if (templateKey === 'vip_offer') {
+        const vipCallout = coupons.length
+          ? `Cupom VIP disponível: *${formatCouponLabelForWhatsApp(coupons[0])}*.`
+          : '';
+        return `${greeting} Preparamos uma condição especial para o seu retorno ${prep.em} *${storeName}*! ${vipCallout}\n\nVeja as opções do dia e peça direto no link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
+      }
+      return `${greeting} Segue o cardápio do dia ${prep.de} *${storeName}*!\n\nFaça seu pedido direto pelo link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
+    }
+
+    function sendClientWhatsAppMessage(clientId, templateKey = 'menu_link') {
+      const c = (Array.isArray(state.customers) ? state.customers : []).find(x => String(x.id) === String(clientId));
+      if (!c) return;
+      const digits = String(c.phone || '').replace(/\D/g, '');
+      const waDigits = digits.length <= 11 && digits.length >= 10 ? ('55' + digits) : digits;
+      if (!waDigits || waDigits.length < 12) {
+        showToast('Cliente sem telefone WhatsApp válido.', 'error');
+        return;
+      }
+      const msg = buildDailyMenuWhatsAppText(c.name || '', templateKey);
+      const url = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function getCustomerLastOrderMap() {
+      const map = new Map();
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      (Array.isArray(state.orders) ? state.orders : []).forEach(o => {
+        if (!o || o.status === 'cancelado') return;
+        const ts = Number(o.createdAt || o.timestamp || 0) || 0;
+        const ph = normPhone(o.customerPhone || o.clienteTelefone || o.phone || '');
+        const nm = normName(o.customerName || o.clienteNome || o.customer || '');
+        if (ph && ph.length >= 8) {
+          const cur = map.get('p:' + ph) || { lastTs: 0, count: 0 };
+          if (ts > cur.lastTs) cur.lastTs = ts;
+          cur.count += 1;
+          map.set('p:' + ph, cur);
+        }
+        if (nm) {
+          const cur = map.get('n:' + nm) || { lastTs: 0, count: 0 };
+          if (ts > cur.lastTs) cur.lastTs = ts;
+          cur.count += 1;
+          map.set('n:' + nm, cur);
+        }
+      });
+      return map;
+    }
+
+    function computeInactiveCustomers(minDays = 7) {
+      const now = Date.now();
+      const dayMs = 86400000;
+      const map = getCustomerLastOrderMap();
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      return customers.map(c => {
+        const ph = normPhone(c.phone);
+        const nm = normName(c.name);
+        const info = (ph && map.get('p:' + ph)) || (nm && map.get('n:' + nm)) || { lastTs: 0, count: 0 };
+        const daysSince = info.lastTs > 0 ? Math.floor((now - info.lastTs) / dayMs) : null;
+        return { client: c, lastTs: info.lastTs, count: info.count, daysSince };
+      }).filter(row => {
+        if (Number(minDays) === 0) return row.lastTs === 0 || (row.daysSince !== null && row.daysSince >= 7);
+        if (row.lastTs === 0) return true;
+        return row.daysSince >= Number(minDays);
+      }).sort((a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999));
+    }
+
+    function renderCustomerChurnReport() {
+      const box = document.getElementById('rep-churn-list');
+      const footer = document.getElementById('rep-churn-footer');
+      if (!box) return;
+      const days = parseInt(document.getElementById('rep-churn-days')?.value || '7', 10);
+      const tpl = document.getElementById('rep-churn-template')?.value || 'menu_link';
+      const rows = computeInactiveCustomers(days);
+      if (footer) footer.textContent = `Clientes: ${rows.length}`;
+      if (!rows.length) {
+        box.innerHTML = '<div style="color:var(--text-muted);">Nenhum cliente inativo no filtro selecionado.</div>';
+        return;
+      }
+      box.innerHTML = rows.map(({ client: c, daysSince, count }) => {
+        const statusTxt = daysSince === null ? 'Sem pedidos registrados' : `Último pedido há ${daysSince} dia(s) (${count} pedido(s))`;
+        return `
+          <div class="flex-between flex-wrap" style="padding:8px 0;border-bottom:1px solid var(--border);gap:8px;">
+            <div>
+              <strong>${c.name}</strong> • ${formatPhoneDisplay(c.phone)}
+              <div style="font-size:11px;color:var(--text-muted);">${statusTxt}${c.neighborhood ? ' • ' + c.neighborhood : ''}</div>
+            </div>
+            <div class="flex-wrap" style="gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','menu_link')">Cardápio + Link</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','${tpl}')">Texto Pronto</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyBroadcastWhatsAppMessage() {
+      const tpl = document.getElementById('rep-churn-template')?.value || 'menu_link';
+      const text = buildDailyMenuWhatsAppText('', tpl);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+      } catch {}
+      showToast('Mensagem pronta copiada! Cole na sua Lista de Transmissão do WhatsApp.', 'success');
+    }
+
+    function copyCustomerChurnReport() {
+      const days = parseInt(document.getElementById('rep-churn-days')?.value || '7', 10);
+      const rows = computeInactiveCustomers(days);
+      const lines = rows.map(({ client: c, daysSince }) => `${c.name} - ${c.phone} (${daysSince === null ? 'sem pedidos' : daysSince + 'd'})`);
+      const text = lines.join('\n') || 'Nenhum cliente inativo.';
+      try { navigator.clipboard?.writeText(text); } catch {}
+      showToast('Lista de clientes sem rotatividade copiada!', 'success');
     }
 
     function renderClientsList() {
@@ -10168,9 +10876,11 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           <div>
             <strong>${c.name}</strong> • ${formatPhoneDisplay(c.phone)}
             ${c.source === 'portal' ? '<span class="badge badge-primary" style="margin-left:4px;">Portal</span>' : ''}
-            <div style="font-size:11px;color:var(--text-muted);">${c.neighborhood || ''}${c.address ? ' • ' + c.address : ''}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${[c.neighborhood, c.address, c.cep ? 'CEP ' + c.cep : '', Number(c.deliveryFee || 0) > 0 ? 'Taxa ' + formatBRL(c.deliveryFee) : ''].filter(Boolean).join(' • ')}</div>
           </div>
           <div class="flex-wrap">
+            <button type="button" class="btn btn-primary btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','menu_link')">Cardápio WhatsApp</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','promo_7d')">7d+ Promo</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="editClientRecord('${c.id}')">Editar</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteClientRecord('${c.id}')">×</button>
           </div>
