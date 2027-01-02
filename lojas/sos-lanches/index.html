@@ -1710,6 +1710,31 @@
         </div>
       </div>
 
+      <div class="card" id="rep-churn-card">
+        <div class="flex-between flex-wrap" style="margin-bottom:10px;gap:8px;">
+          <strong style="font-size:14px;">Clientes sem Rotatividade (Promoções / WhatsApp)</strong>
+          <div class="flex-wrap" style="gap:6px;align-items:center;">
+            <select id="rep-churn-days" onchange="renderCustomerChurnReport()" style="padding:5px 8px;font-size:12px;">
+              <option value="7" selected>Sem pedir há 7+ dias</option>
+              <option value="14">Sem pedir há 14+ dias</option>
+              <option value="30">Sem pedir há 30+ dias</option>
+              <option value="0">Nunca pediram / todos inativos</option>
+            </select>
+            <select id="rep-churn-template" onchange="renderCustomerChurnReport()" style="padding:5px 8px;font-size:12px;">
+              <option value="menu_link">Cardápio do Dia + Link</option>
+              <option value="promo_7d">Saudade (7+ dias) + Promo</option>
+              <option value="vip_offer">Oferta Especial / Cupom</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" onclick="copyBroadcastWhatsAppMessage()">Copiar p/ Transmissão</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyCustomerChurnReport()">Copiar Lista</button>
+          </div>
+        </div>
+        <div id="rep-churn-list" style="font-size:13px;"></div>
+        <div class="report-module-footer">
+          <div class="report-module-totals" id="rep-churn-footer">Clientes: 0</div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="flex-between flex-wrap" style="margin-bottom:10px;">
           <strong style="font-size:14px;">Relatório Diário de Entregas por Entregador</strong>
@@ -4783,6 +4808,7 @@
     }
 
     function switchMerchantTab(tab) {
+      if (tab === 'reports' && typeof renderCustomerChurnReport === 'function') setTimeout(renderCustomerChurnReport, 60);
       merchantTab = tab;
       ['orders', 'products', 'menu', 'cash', 'stock', 'reports', 'settings'].forEach(t => {
         document.getElementById(`mtab-${t}`)?.classList.toggle('hidden', t !== tab);
@@ -10928,6 +10954,276 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       return { added, updated };
     }
 
+    function getStoreOrderLink() {
+      try {
+        const customUrl = String(state.store?.storeUrl || state.store?.publicUrl || '').trim();
+        if (customUrl) return customUrl;
+        const base = window.location.href.split('#')[0];
+        return base;
+      } catch {
+        return 'https://emersonsystems.github.io/SMARTFOOD/';
+      }
+    }
+
+    function getActiveCombosForWhatsApp() {
+      const prods = Array.isArray(state.products) ? state.products : [];
+      return prods.filter(p => {
+        if (!p || p.active === false) return false;
+        const cat = String(p.category || '').toLowerCase();
+        const name = String(p.name || '').toLowerCase();
+        return !!(p.isCombo || cat.includes('combo') || name.includes('combo'));
+      }).slice(0, 6);
+    }
+
+    function getActivePromosForWhatsApp() {
+      const prods = Array.isArray(state.products) ? state.products : [];
+      return prods.filter(p => {
+        if (!p || p.active === false) return false;
+        const price = Number(p.price || 0);
+        const promo = Number(p.promoPrice || 0);
+        return promo > 0 && (price <= 0 || promo < price);
+      }).slice(0, 6);
+    }
+
+    function getActiveCouponsForWhatsApp() {
+      const coupons = Array.isArray(state.coupons) ? state.coupons : [];
+      const now = Date.now();
+      return coupons.filter(c => {
+        if (!c || c.active === false) return false;
+        const code = String(c.code || '').trim();
+        if (!code) return false;
+        if (c.expiresAt) {
+          const exp = typeof c.expiresAt === 'number' ? c.expiresAt : Date.parse(c.expiresAt);
+          if (Number.isFinite(exp) && exp > 0 && exp < now) return false;
+        }
+        if (c.maxUses && Number(c.usedCount || 0) >= Number(c.maxUses)) return false;
+        return true;
+      }).slice(0, 6);
+    }
+
+    function formatCouponLabelForWhatsApp(c) {
+      const code = String(c.code || '').trim().toUpperCase();
+      const type = String(c.type || c.discountType || '').toLowerCase();
+      const val = Number(c.value ?? c.discount ?? 0);
+      if (val > 0) {
+        if (type.includes('percent') || type === '%') return `${code} (${val}% OFF)`;
+        return `${code} (${formatBRL(val)} OFF)`;
+      }
+      return code;
+    }
+
+    function getStorePreposition(storeName) {
+      const n = String(storeName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      // Femininos explícitos (Lanchonete, Padaria, Pizzaria, Confeitaria, Doceria, Cafeteria, Mega Lanches, etc.)
+      if (/\b(lanchonete|padaria|pizzaria|confeitaria|doceria|cafeteria|churrascaria|espetaria|hamburgueria|sorveteria|acaiteria|pastelaria|marmitaria|cozinha|cantina|barraca|casa|loja|mega)\b/.test(n)) {
+        return { de: 'da', em: 'na' };
+      }
+      // Masculinos explícitos (Restaurante, Mercado, Mercadinho, Bar, Boteco, Quiosque, Point, etc.)
+      if (/\b(restaurante|mercadinho|mercado|bar|boteco|quiosque|point|emp[oó]rio|armaz[eé]m|delivery)\b/.test(n)) {
+        return { de: 'do', em: 'no' };
+      }
+      // Padrão para nomes que terminam em 'a' (ex: Dona Maria) -> da / na; caso contrário -> do / no
+      const firstWord = n.split(/\s+/)[0] || '';
+      if (firstWord.endsWith('a')) return { de: 'da', em: 'na' };
+      return { de: 'do', em: 'no' };
+    }
+
+    function buildDailyMenuWhatsAppText(customerName = '', templateKey = 'menu_link') {
+      const storeName = String(state.store?.name || 'Nossa Loja').trim();
+      const prep = getStorePreposition(storeName);
+      const link = getStoreOrderLink();
+      const firstName = String(customerName || '').trim().split(/\s+/)[0] || '';
+      const greeting = firstName ? `Olá, ${firstName}!` : 'Olá!';
+
+      const allActive = (Array.isArray(state.products) ? state.products : [])
+        .filter(p => p && p.active !== false);
+      const byCat = {};
+      allActive.forEach(p => {
+        const isMeat = typeof isMeatOrProteinCategory === 'function' && isMeatOrProteinCategory(p.category);
+        if (p.showInMenu === false && !isMeat) return;
+        const cat = isMeat ? 'Proteínas' : (String(p.category || 'Cardápio').trim() || 'Cardápio');
+        if (!byCat[cat]) byCat[cat] = [];
+        if (byCat[cat].length < 8) {
+          const price = Number(p.promoPrice || p.price || 0);
+          byCat[cat].push(`• ${p.name}${price > 0 ? ' — ' + formatBRL(price) : ''}`);
+        }
+      });
+
+      const preferredOrder = ['Pratos Principais', 'Proteínas', 'Acompanhamentos', 'Guarnições e Saladas', 'Bebidas'];
+      const catKeys = Object.keys(byCat).sort((a, b) => {
+        const ia = preferredOrder.indexOf(a);
+        const ib = preferredOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b, 'pt-BR');
+      });
+
+      const orderedKeys = catKeys.includes('Proteínas')
+        ? [...new Set(['Pratos Principais', 'Proteínas', ...catKeys.slice(0, 4)])].filter(k => byCat[k]?.length)
+        : catKeys.slice(0, 5);
+
+      const menuLines = orderedKeys.map(cat => `*${cat}:*\n` + byCat[cat].join('\n')).join('\n\n');
+
+      const combos = getActiveCombosForWhatsApp();
+      const promos = getActivePromosForWhatsApp();
+      const coupons = getActiveCouponsForWhatsApp();
+
+      const extras = [];
+      if (combos.length) {
+        extras.push('*Combos Ativos:*\n' + combos.map(c => {
+          const pr = Number(c.promoPrice || c.price || 0);
+          let desc = '';
+          if (Array.isArray(c.comboItems) && c.comboItems.length) {
+            desc = ' (' + c.comboItems.map(it => typeof it === 'string' ? it : (it?.name || it?.title || '')).filter(Boolean).join(', ') + ')';
+          } else if (typeof c.comboItems === 'string' && c.comboItems.trim() && c.comboItems.trim() !== '[object Object]') {
+            desc = ' (' + c.comboItems.trim() + ')';
+          }
+          return `• ${c.name}${desc}${pr > 0 ? ' — ' + formatBRL(pr) : ''}`;
+        }).join('\n'));
+      }
+      if (promos.length) {
+        extras.push('*Promoções do Dia:*\n' + promos.map(p => {
+          const orig = Number(p.price || 0);
+          const pr = Number(p.promoPrice || 0);
+          return `• ${p.name}: ~${orig > 0 ? formatBRL(orig) : ''}~ *${formatBRL(pr)}*`;
+        }).join('\n'));
+      }
+      if (coupons.length) {
+        extras.push('*Cupons Ativos:*\n' + coupons.map(c => `• ${formatCouponLabelForWhatsApp(c)}`).join('\n'));
+      }
+      const extrasBlock = extras.length ? '\n\n' + extras.join('\n\n') : '';
+
+      if (templateKey === 'promo_7d') {
+        const promoCallout = coupons.length
+          ? `Use o cupom *${formatCouponLabelForWhatsApp(coupons[0])}* no checkout!`
+          : (promos.length ? 'Temos promoções ativas hoje!' : '');
+        return `${greeting} Sentimos sua falta aqui ${prep.em} *${storeName}*! Já faz mais de uma semana do seu último pedido.${promoCallout ? ' ' + promoCallout : ''}\n\nConfira o cardápio de hoje e faça seu pedido pelo link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
+      }
+      if (templateKey === 'vip_offer') {
+        const vipCallout = coupons.length
+          ? `Cupom VIP disponível: *${formatCouponLabelForWhatsApp(coupons[0])}*.`
+          : '';
+        return `${greeting} Preparamos uma condição especial para o seu retorno ${prep.em} *${storeName}*! ${vipCallout}\n\nVeja as opções do dia e peça direto no link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
+      }
+      return `${greeting} Segue o cardápio do dia ${prep.de} *${storeName}*!\n\nFaça seu pedido direto pelo link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
+    }
+
+    function sendClientWhatsAppMessage(clientId, templateKey = 'menu_link') {
+      const c = (Array.isArray(state.customers) ? state.customers : []).find(x => String(x.id) === String(clientId));
+      if (!c) return;
+      const digits = String(c.phone || '').replace(/\D/g, '');
+      const waDigits = digits.length <= 11 && digits.length >= 10 ? ('55' + digits) : digits;
+      if (!waDigits || waDigits.length < 12) {
+        showToast('Cliente sem telefone WhatsApp válido.', 'error');
+        return;
+      }
+      const msg = buildDailyMenuWhatsAppText(c.name || '', templateKey);
+      const url = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function getCustomerLastOrderMap() {
+      const map = new Map();
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      (Array.isArray(state.orders) ? state.orders : []).forEach(o => {
+        if (!o || o.status === 'cancelado') return;
+        const ts = Number(o.createdAt || o.timestamp || 0) || 0;
+        const ph = normPhone(o.customerPhone || o.clienteTelefone || o.phone || '');
+        const nm = normName(o.customerName || o.clienteNome || o.customer || '');
+        if (ph && ph.length >= 8) {
+          const cur = map.get('p:' + ph) || { lastTs: 0, count: 0 };
+          if (ts > cur.lastTs) cur.lastTs = ts;
+          cur.count += 1;
+          map.set('p:' + ph, cur);
+        }
+        if (nm) {
+          const cur = map.get('n:' + nm) || { lastTs: 0, count: 0 };
+          if (ts > cur.lastTs) cur.lastTs = ts;
+          cur.count += 1;
+          map.set('n:' + nm, cur);
+        }
+      });
+      return map;
+    }
+
+    function computeInactiveCustomers(minDays = 7) {
+      const now = Date.now();
+      const dayMs = 86400000;
+      const map = getCustomerLastOrderMap();
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      return customers.map(c => {
+        const ph = normPhone(c.phone);
+        const nm = normName(c.name);
+        const info = (ph && map.get('p:' + ph)) || (nm && map.get('n:' + nm)) || { lastTs: 0, count: 0 };
+        const daysSince = info.lastTs > 0 ? Math.floor((now - info.lastTs) / dayMs) : null;
+        return { client: c, lastTs: info.lastTs, count: info.count, daysSince };
+      }).filter(row => {
+        if (Number(minDays) === 0) return row.lastTs === 0 || (row.daysSince !== null && row.daysSince >= 7);
+        if (row.lastTs === 0) return true;
+        return row.daysSince >= Number(minDays);
+      }).sort((a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999));
+    }
+
+    function renderCustomerChurnReport() {
+      const box = document.getElementById('rep-churn-list');
+      const footer = document.getElementById('rep-churn-footer');
+      if (!box) return;
+      const days = parseInt(document.getElementById('rep-churn-days')?.value || '7', 10);
+      const tpl = document.getElementById('rep-churn-template')?.value || 'menu_link';
+      const rows = computeInactiveCustomers(days);
+      if (footer) footer.textContent = `Clientes: ${rows.length}`;
+      if (!rows.length) {
+        box.innerHTML = '<div style="color:var(--text-muted);">Nenhum cliente inativo no filtro selecionado.</div>';
+        return;
+      }
+      box.innerHTML = rows.map(({ client: c, daysSince, count }) => {
+        const statusTxt = daysSince === null ? 'Sem pedidos registrados' : `Último pedido há ${daysSince} dia(s) (${count} pedido(s))`;
+        return `
+          <div class="flex-between flex-wrap" style="padding:8px 0;border-bottom:1px solid var(--border);gap:8px;">
+            <div>
+              <strong>${c.name}</strong> • ${formatPhoneDisplay(c.phone)}
+              <div style="font-size:11px;color:var(--text-muted);">${statusTxt}${c.neighborhood ? ' • ' + c.neighborhood : ''}</div>
+            </div>
+            <div class="flex-wrap" style="gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','menu_link')">Cardápio + Link</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','${tpl}')">Texto Pronto</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyBroadcastWhatsAppMessage() {
+      const tpl = document.getElementById('rep-churn-template')?.value || 'menu_link';
+      const text = buildDailyMenuWhatsAppText('', tpl);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+      } catch {}
+      showToast('Mensagem pronta copiada! Cole na sua Lista de Transmissão do WhatsApp.', 'success');
+    }
+
+    function copyCustomerChurnReport() {
+      const days = parseInt(document.getElementById('rep-churn-days')?.value || '7', 10);
+      const rows = computeInactiveCustomers(days);
+      const lines = rows.map(({ client: c, daysSince }) => `${c.name} - ${c.phone} (${daysSince === null ? 'sem pedidos' : daysSince + 'd'})`);
+      const text = lines.join('\n') || 'Nenhum cliente inativo.';
+      try { navigator.clipboard?.writeText(text); } catch {}
+      showToast('Lista de clientes sem rotatividade copiada!', 'success');
+    }
+
     function renderClientsList() {
       const box = document.getElementById('clients-list');
       if (!box) return;
@@ -10943,6 +11239,8 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
             <div style="font-size:11px;color:var(--text-muted);">${[c.neighborhood, c.address, c.cep ? 'CEP ' + c.cep : '', Number(c.deliveryFee || 0) > 0 ? 'Taxa ' + formatBRL(c.deliveryFee) : ''].filter(Boolean).join(' • ')}</div>
           </div>
           <div class="flex-wrap">
+            <button type="button" class="btn btn-primary btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','menu_link')">Cardápio WhatsApp</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','promo_7d')">7d+ Promo</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="editClientRecord('${c.id}')">Editar</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteClientRecord('${c.id}')">×</button>
           </div>
