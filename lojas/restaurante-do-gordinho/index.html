@@ -8945,15 +8945,37 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       state.pdvCart.push(item);
       document.getElementById('pdv-qty').value = '1';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
-      ['pdv-phone', 'pdv-neighborhood', 'pdv-street', 'pdv-number', 'pdv-ref'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      if (document.getElementById('pdv-mode')) {
-        document.getElementById('pdv-mode').value = 'pickup';
-        togglePdvDeliveryFields();
+      document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
+      renderPdvCartUI();
+      showToast(`${item.qty}x ${item.name} adicionado à venda!`, 'success');
+    }
+
+    function removePdvCartItem(idx) {
+      state.pdvCart.splice(idx, 1);
+      renderPdvCartUI();
+    }
+
+    function clearPdvCart() {
+      state.pdvCart = [];
+      renderPdvCartUI();
+    }
+
+    function updatePdvPreviewTotal() {
+      const el = document.getElementById('pdv-total-preview');
+      if (!el) return;
+      const fee = typeof getSelectedPdvDeliveryFee === 'function' ? getSelectedPdvDeliveryFee() : 0;
+      const feeSuffix = fee > 0 ? ` + taxa ${formatBRL(fee)}` : '';
+      if (state.pdvCart.length) {
+        const sum = state.pdvCart.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+        el.textContent = `${formatBRL(sum + fee)} (${state.pdvCart.length} item(ns)${feeSuffix})`;
+        return;
       }
-      function normalizeNeighborhoodKey(str) {
+      const cur = getCurrentPdvFormItem();
+      const base = cur ? cur.unitPrice * cur.qty : 0;
+      el.textContent = `${formatBRL(base + fee)}${fee > 0 ? feeSuffix : ''}`;
+    }
+
+    function normalizeNeighborhoodKey(str) {
       return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
     }
 
