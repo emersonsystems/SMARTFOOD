@@ -1509,15 +1509,27 @@
         </div>
         <div id="pdv-delivery-fields" class="form-group hidden" style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
           <strong style="font-size:12px;display:block;margin-bottom:8px;">Endereço de Entrega (PDV)</strong>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label" for="pdv-cep">Buscar por CEP (ViaCEP)</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="pdv-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" style="flex:1;" oninput="onPdvCepInput(this.value)" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="lookupPdvCep()">Buscar CEP</button>
+            </div>
+            <div id="pdv-cep-status" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
+          </div>
           <div class="grid-2 form-group" style="margin-bottom:8px;">
             <div>
               <label class="form-label" for="pdv-phone">Telefone / WhatsApp</label>
               <input type="text" id="pdv-phone" placeholder="Ex: (22) 99999-9999" />
             </div>
             <div>
-              <label class="form-label" for="pdv-neighborhood">Bairro</label>
-              <input type="text" id="pdv-neighborhood" placeholder="Ex: Centro / Virgem Santa" />
+              <label class="form-label" for="pdv-neighborhood-select">Bairro Cadastrado (Taxa)</label>
+              <select id="pdv-neighborhood-select" onchange="onPdvNeighborhoodSelect()"></select>
             </div>
+          </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label" for="pdv-neighborhood">Bairro (manual / ajustável)</label>
+            <input type="text" id="pdv-neighborhood" placeholder="Ex: Centro / Virgem Santa" oninput="onPdvManualNeighborhoodInput()" />
           </div>
           <div class="grid-2 form-group" style="margin-bottom:8px;">
             <div>
@@ -8938,40 +8950,113 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         if (el) el.value = '';
       });
       if (document.getElementById('pdv-mode')) {
-        document.getElementById('pdv-mode').value = 'pickup';
-        togglePdvDeliveryFields();
+        dofunction normalizeNeighborhoodKey(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    }
+
+    function getPdvNeighborhoods() {
+      return Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+    }
+
+    function populatePdvNeighborhoodSelect(selectedName = '') {
+      const sel = document.getElementById('pdv-neighborhood-select');
+      if (!sel) return;
+      const list = getPdvNeighborhoods();
+      const prev = selectedName || sel.value || '';
+      sel.innerHTML = '<option value="">Selecione um bairro cadastrado...</option>' + list.map((n, idx) => {
+        const fee = Number(n.fee || 0);
+        const timeTxt = n.time ? ` • ${n.time}` : '';
+        return `<option value="${idx}">${n.name} — ${formatBRL(fee)}${timeTxt}</option>`;
+      }).join('');
+      if (prev !== '') {
+        const matchedIdx = list.findIndex(n => String(n.name) === String(prev) || normalizeNeighborhoodKey(n.name) === normalizeNeighborhoodKey(prev));
+        if (matchedIdx >= 0) sel.value = String(matchedIdx);
       }
-      document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
-      renderPdvCartUI();
-      showToast(`${item.qty}x ${item.name} adicionado à venda!`, 'success');
     }
 
-    function removePdvCartItem(idx) {
-      state.pdvCart.splice(idx, 1);
-      renderPdvCartUI();
+    function getSelectedPdvDeliveryFee() {
+      const mode = document.getElementById('pdv-mode')?.value || 'pickup';
+      if (mode !== 'delivery') return 0;
+      const sel = document.getElementById('pdv-neighborhood-select');
+      const list = getPdvNeighborhoods();
+      if (sel && sel.value !== '' && list[Number(sel.value)]) {
+        return Number(list[Number(sel.value)].fee || 0);
+      }
+      const manual = (document.getElementById('pdv-neighborhood')?.value || '').trim();
+      if (manual) {
+        const found = list.find(n => normalizeNeighborhoodKey(n.name) === normalizeNeighborhoodKey(manual));
+        if (found) return Number(found.fee || 0);
+      }
+      return 0;
     }
 
-    function clearPdvCart() {
-      state.pdvCart = [];
-      renderPdvCartUI();
+    function onPdvNeighborhoodSelect() {
+      const sel = document.getElementById('pdv-neighborhood-select');
+      const list = getPdvNeighborhoods();
+      const inp = document.getElementById('pdv-neighborhood');
+      if (sel && sel.value !== '' && list[Number(sel.value)] && inp) {
+        inp.value = list[Number(sel.value)].name;
+      }
+      updatePdvPreviewTotal();
     }
 
-    function updatePdvPreviewTotal() {
-      const el = document.getElementById('pdv-total-preview');
-      if (!el) return;
-      if (state.pdvCart.length) {
-        const sum = state.pdvCart.reduce((s, it) => s + it.unitPrice * it.qty, 0);
-        el.textContent = `${formatBRL(sum)} (${state.pdvCart.length} item(ns))`;
+    function onPdvManualNeighborhoodInput() {
+      const inp = document.getElementById('pdv-neighborhood');
+      const sel = document.getElementById('pdv-neighborhood-select');
+      if (!inp || !sel) return;
+      const list = getPdvNeighborhoods();
+      const idx = list.findIndex(n => normalizeNeighborhoodKey(n.name) === normalizeNeighborhoodKey(inp.value));
+      sel.value = idx >= 0 ? String(idx) : '';
+      updatePdvPreviewTotal();
+    }
+
+    function onPdvCepInput(raw) {
+      const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+      const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+      const el = document.getElementById('pdv-cep');
+      if (el && el.value !== formatted) el.value = formatted;
+      if (digits.length === 8) lookupPdvCep();
+    }
+
+    async function lookupPdvCep() {
+      const cepEl = document.getElementById('pdv-cep');
+      const statusEl = document.getElementById('pdv-cep-status');
+      const digits = String(cepEl?.value || '').replace(/\D/g, '');
+      if (digits.length !== 8) {
+        if (statusEl) statusEl.textContent = 'Informe um CEP com 8 dígitos.';
         return;
       }
-      const cur = getCurrentPdvFormItem();
-      el.textContent = formatBRL(cur ? cur.unitPrice * cur.qty : 0);
+      if (statusEl) statusEl.textContent = 'Buscando CEP...';
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (!res.ok || data?.erro) {
+          if (statusEl) statusEl.textContent = 'CEP não encontrado.';
+          return;
+        }
+        const streetEl = document.getElementById('pdv-street');
+        const neighEl = document.getElementById('pdv-neighborhood');
+        if (streetEl && data.logradouro) streetEl.value = data.logradouro;
+        if (neighEl && data.bairro) neighEl.value = data.bairro;
+        populatePdvNeighborhoodSelect(data.bairro || '');
+        const fee = getSelectedPdvDeliveryFee();
+        if (statusEl) {
+          statusEl.textContent = data.bairro
+            ? `Encontrado: ${data.bairro} • Taxa: ${formatBRL(fee)}`
+            : `Encontrado: ${data.localidade || ''}`;
+        }
+        updatePdvPreviewTotal();
+      } catch {
+        if (statusEl) statusEl.textContent = 'Falha ao consultar CEP.';
+      }
     }
 
     function togglePdvDeliveryFields() {
       const mode = document.getElementById('pdv-mode')?.value || 'pickup';
       const box = document.getElementById('pdv-delivery-fields');
       if (box) box.classList.toggle('hidden', mode !== 'delivery');
+      if (mode === 'delivery') populatePdvNeighborhoodSelect();
+      updatePdvPreviewTotal();
     }
 
     async function registerPdvSale() {
@@ -8984,20 +9069,24 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const payment = document.getElementById('pdv-payment').value;
       const deliveryMode = document.getElementById('pdv-mode')?.value || 'pickup';
       const customer = (document.getElementById('pdv-customer')?.value || '').trim();
+      const pdvCep = (document.getElementById('pdv-cep')?.value || '').trim();
       const pdvPhone = (document.getElementById('pdv-phone')?.value || '').trim();
       const pdvNeighborhood = (document.getElementById('pdv-neighborhood')?.value || '').trim();
       const pdvStreet = (document.getElementById('pdv-street')?.value || '').trim();
       const pdvNumber = (document.getElementById('pdv-number')?.value || '').trim();
       const pdvRef = (document.getElementById('pdv-ref')?.value || '').trim();
-      const hasAddress = deliveryMode === 'delivery' && (pdvStreet || pdvNeighborhood || pdvNumber || pdvRef);
+      const hasAddress = deliveryMode === 'delivery' && (pdvStreet || pdvNeighborhood || pdvNumber || pdvRef || pdvCep);
       const pdvEndereco = hasAddress ? {
+        cep: pdvCep,
         rua: pdvStreet,
         numero: pdvNumber,
         bairro: pdvNeighborhood,
         referencia: pdvRef,
-        texto: [pdvStreet && pdvNumber ? `${pdvStreet}, ${pdvNumber}` : (pdvStreet || pdvNumber), pdvNeighborhood, pdvRef ? `(${pdvRef})` : ''].filter(Boolean).join(' - ')
+        texto: [pdvStreet && pdvNumber ? `${pdvStreet}, ${pdvNumber}` : (pdvStreet || pdvNumber), pdvNeighborhood, pdvCep ? `CEP ${pdvCep}` : '', pdvRef ? `(${pdvRef})` : ''].filter(Boolean).join(' - ')
       } : null;
-      const total = saleItems.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+      const subtotal = saleItems.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+      const deliveryFee = deliveryMode === 'delivery' ? getSelectedPdvDeliveryFee() : 0;
+      const total = subtotal + deliveryFee;
       const custTxt = customer ? ` (${customer})` : '';
       const summaryLabel = saleItems.map(it => `${it.qty}x ${it.name}`).join(', ');
 
@@ -9008,6 +9097,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         deliveryMode,
         label: `PDV: ${summaryLabel}${custTxt}`,
         amount: total,
+        deliveryFee,
         payment,
         items: saleItems,
         customer,
@@ -9019,6 +9109,42 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       if (document.getElementById('pdv-product-search')) document.getElementById('pdv-product-search').value = '';
       if (document.getElementById('pdv-customer')) document.getElementById('pdv-customer').value = '';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
+      ['pdv-cep', 'pdv-phone', 'pdv-neighborhood', 'pdv-street', 'pdv-number', 'pdv-ref'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const selNeigh = document.getElementById('pdv-neighborhood-select');
+      if (selNeigh) selNeigh.value = '';
+      const cepStatus = document.getElementById('pdv-cep-status');
+      if (cepStatus) cepStatus.textContent = '';
+      if (document.getElementById('pdv-mode')) {
+        document.getElementById('pdv-mode').value = 'pickup';
+        togglePdvDeliveryFields();
+      }
+      document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
+      renderPdvCartUI();
+
+      const orderNumber = getNextOrderNumberForStore();
+      const kitchenOrder = {
+        id: 'pdv_ord_' + Date.now(),
+        orderNumber,
+        createdAt: Date.now(),
+        dateStr: new Date().toLocaleString('pt-BR'),
+        status: deliveryMode === 'delivery' ? 'novo' : 'preparo',
+        stockDecremented: true,
+        source: 'PDV',
+        customerName: customer || (deliveryMode === 'delivery' ? 'Cliente Entrega (PDV)' : 'Balcão / PDV'),
+        customerPhone: pdvPhone,
+        deliveryMode,
+        neighborhood: deliveryMode === 'delivery' ? (pdvNeighborhood || 'Entrega (PDV)') : 'Retirada no Balcão',
+        endereco: pdvEndereco,
+        items: saleItems,
+        subtotal,
+        deliveryFee,
+        total,
+        paymentMethod: payment,
+        troco: ''
+      };.getElementById('pdv-obs').value = '';
       document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
       renderPdvCartUI();
 
