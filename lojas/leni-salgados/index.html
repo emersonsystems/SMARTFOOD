@@ -710,52 +710,59 @@
       padding-top: 52px;
     }
 
-    /* Tema exclusivo do Cardápio do Cliente — Leni Salgados (Laranja Vibrante, Preto Carvão, Creme & Amarelo; Painel mantém cores originais) */
+    /* Tema exclusivo do Cardápio do Cliente — Leni Salgados (Amarelo Dourado, Preto Carvão & Creme; Painel mantém cores originais) */
     #client-view,
     #store-info-modal,
     #delivery-modal,
     #product-modal {
-      --bg: #f6ede2;
-      --surface: #fffdfb;
-      --surface-2: #f2e3d2;
-      --surface-3: #e6d1ba;
-      --text: #1c1512;
-      --text-muted: #675449;
-      --border: #dcc3a8;
-      --primary: #ea580c;
-      --primary-hover: #c2410c;
-      --primary-soft: rgba(234, 88, 12, 0.14);
-      --shadow-sm: 0 2px 8px rgba(18, 14, 12, 0.06);
-      --shadow: 0 8px 24px rgba(18, 14, 12, 0.12);
+      --bg: #fffbe6;
+      --surface: #fffef7;
+      --surface-2: #fef3c7;
+      --surface-3: #fde68a;
+      --text: #1c1917;
+      --text-muted: #6b5c3e;
+      --border: #f3d678;
+      --primary: #eab308;
+      --primary-hover: #ca8a04;
+      --primary-soft: rgba(234, 179, 8, 0.18);
+      --shadow-sm: 0 2px 8px rgba(28, 25, 23, 0.06);
+      --shadow: 0 8px 24px rgba(28, 25, 23, 0.12);
     }
     html.dark #client-view,
     html.dark #store-info-modal,
     html.dark #delivery-modal,
     html.dark #product-modal {
-      --bg: #120e0c;
-      --surface: #1e1714;
-      --surface-2: #2b201b;
-      --surface-3: #3b2b24;
-      --text: #fff8f0;
-      --text-muted: #cbb7a5;
-      --border: #4a342a;
-      --primary: #f97316;
-      --primary-hover: #ea580c;
-      --primary-soft: rgba(249, 115, 22, 0.22);
+      --bg: #14120c;
+      --surface: #1f1b12;
+      --surface-2: #2b2517;
+      --surface-3: #3b321d;
+      --text: #fefce8;
+      --text-muted: #d6c99a;
+      --border: #4d4020;
+      --primary: #facc15;
+      --primary-hover: #eab308;
+      --primary-soft: rgba(250, 204, 21, 0.20);
       --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.36);
       --shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
     }
     body:has(#client-view:not(.hidden)) {
-      background: #f6ede2;
+      background: #fffbe6;
     }
     html.dark body:has(#client-view:not(.hidden)) {
-      background: #120e0c;
+      background: #14120c;
     }
     html.dark #client-view {
-      background: linear-gradient(180deg, #2d160a 0%, #120e0c 52%, #090706 100%);
+      background: linear-gradient(180deg, #2d2508 0%, #14120c 52%, #0a0906 100%);
     }
     #client-view .store-banner {
-      background: linear-gradient(135deg, #14100e 0%, #9a3412 55%, #ea580c 100%);
+      background: linear-gradient(135deg, #1c1917 0%, #ca8a04 55%, #facc15 100%);
+    }
+    #client-view .btn-primary,
+    #store-info-modal .btn-primary,
+    #delivery-modal .btn-primary,
+    #product-modal .btn-primary,
+    #client-view .category-chip.active {
+      color: #1c1917;
     }
     .banner-btn {
       position: relative;
