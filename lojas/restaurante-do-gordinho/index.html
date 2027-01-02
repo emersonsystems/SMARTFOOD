@@ -10604,6 +10604,53 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       }
     }
 
+    function getActiveCombosForWhatsApp() {
+      const prods = Array.isArray(state.products) ? state.products : [];
+      return prods.filter(p => {
+        if (!p || p.active === false) return false;
+        const cat = String(p.category || '').toLowerCase();
+        const name = String(p.name || '').toLowerCase();
+        return !!(p.isCombo || cat.includes('combo') || name.includes('combo'));
+      }).slice(0, 6);
+    }
+
+    function getActivePromosForWhatsApp() {
+      const prods = Array.isArray(state.products) ? state.products : [];
+      return prods.filter(p => {
+        if (!p || p.active === false) return false;
+        const price = Number(p.price || 0);
+        const promo = Number(p.promoPrice || 0);
+        return promo > 0 && (price <= 0 || promo < price);
+      }).slice(0, 6);
+    }
+
+    function getActiveCouponsForWhatsApp() {
+      const coupons = Array.isArray(state.coupons) ? state.coupons : [];
+      const now = Date.now();
+      return coupons.filter(c => {
+        if (!c || c.active === false) return false;
+        const code = String(c.code || '').trim();
+        if (!code) return false;
+        if (c.expiresAt) {
+          const exp = typeof c.expiresAt === 'number' ? c.expiresAt : Date.parse(c.expiresAt);
+          if (Number.isFinite(exp) && exp > 0 && exp < now) return false;
+        }
+        if (c.maxUses && Number(c.usedCount || 0) >= Number(c.maxUses)) return false;
+        return true;
+      }).slice(0, 6);
+    }
+
+    function formatCouponLabelForWhatsApp(c) {
+      const code = String(c.code || '').trim().toUpperCase();
+      const type = String(c.type || c.discountType || '').toLowerCase();
+      const val = Number(c.value ?? c.discount ?? 0);
+      if (val > 0) {
+        if (type.includes('percent') || type === '%') return `${code} (${val}% OFF)`;
+        return `${code} (${formatBRL(val)} OFF)`;
+      }
+      return code;
+    }
+
     function buildDailyMenuWhatsAppText(customerName = '', templateKey = 'menu_link') {
       const storeName = String(state.store?.name || 'Nossa Loja').trim();
       const link = getStoreOrderLink();
@@ -10640,13 +10687,43 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
 
       const menuLines = orderedKeys.map(cat => `*${cat}:*\n` + byCat[cat].join('\n')).join('\n\n');
 
+      const combos = getActiveCombosForWhatsApp();
+      const promos = getActivePromosForWhatsApp();
+      const coupons = getActiveCouponsForWhatsApp();
+
+      const extras = [];
+      if (combos.length) {
+        extras.push('*Combos Ativos:*\n' + combos.map(c => {
+          const pr = Number(c.promoPrice || c.price || 0);
+          const desc = c.comboItems ? ` (${c.comboItems})` : '';
+          return `• ${c.name}${desc}${pr > 0 ? ' — ' + formatBRL(pr) : ''}`;
+        }).join('\n'));
+      }
+      if (promos.length) {
+        extras.push('*Promoções do Dia:*\n' + promos.map(p => {
+          const orig = Number(p.price || 0);
+          const pr = Number(p.promoPrice || 0);
+          return `• ${p.name}: ~${orig > 0 ? formatBRL(orig) : ''}~ *${formatBRL(pr)}*`;
+        }).join('\n'));
+      }
+      if (coupons.length) {
+        extras.push('*Cupons Ativos:*\n' + coupons.map(c => `• ${formatCouponLabelForWhatsApp(c)}`).join('\n'));
+      }
+      const extrasBlock = extras.length ? '\n\n' + extras.join('\n\n') : '';
+
       if (templateKey === 'promo_7d') {
-        return `${greeting} Sentimos sua falta aqui na *${storeName}*! Já faz mais de uma semana do seu último pedido.\n\nConfira o cardápio de hoje e faça seu pedido pelo link:\n${link}${menuLines ? '\n\n' + menuLines : ''}`;
+        const promoCallout = coupons.length
+          ? `Use o cupom *${formatCouponLabelForWhatsApp(coupons[0])}* no checkout!`
+          : (promos.length ? 'Temos promoções ativas hoje!' : '');
+        return `${greeting} Sentimos sua falta aqui na *${storeName}*! Já faz mais de uma semana do seu último pedido.${promoCallout ? ' ' + promoCallout : ''}\n\nConfira o cardápio de hoje e faça seu pedido pelo link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
       }
       if (templateKey === 'vip_offer') {
-        return `${greeting} Preparamos uma condição especial para o seu retorno na *${storeName}*!\n\nVeja as opções do dia e peça direto no link:\n${link}${menuLines ? '\n\n' + menuLines : ''}`;
+        const vipCallout = coupons.length
+          ? `Cupom VIP disponível: *${formatCouponLabelForWhatsApp(coupons[0])}*.`
+          : '';
+        return `${greeting} Preparamos uma condição especial para o seu retorno na *${storeName}*! ${vipCallout}\n\nVeja as opções do dia e peça direto no link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
       }
-      return `${greeting} Segue o cardápio do dia da *${storeName}*!\n\nFaça seu pedido direto pelo link:\n${link}${menuLines ? '\n\n' + menuLines : ''}`;
+      return `${greeting} Segue o cardápio do dia da *${storeName}*!\n\nFaça seu pedido direto pelo link:\n${link}${extrasBlock}${menuLines ? '\n\n' + menuLines : ''}`;
     }
 
     function sendClientWhatsAppMessage(clientId, templateKey = 'menu_link') {
