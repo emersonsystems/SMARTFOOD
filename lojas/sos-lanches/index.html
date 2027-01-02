@@ -1505,7 +1505,14 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="pdv-customer">Cliente (opcional)</label>
-          <input type="text" id="pdv-customer" placeholder="Ex: Balcão / Nome" />
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+            <input type="text" id="pdv-customer" placeholder="Ex: Balcão / Nome" style="flex:1;" oninput="onPdvCustomerSearchInput(this.value)" autocomplete="off" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="togglePdvCustomerDropdown()">Buscar</button>
+          </div>
+          <select id="pdv-customer-select" onchange="onPdvCustomerSelect()" style="width:100%;font-size:12px;">
+            <option value="">Selecionar cliente cadastrado...</option>
+          </select>
+          <div id="pdv-customer-results" style="display:none;margin-top:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);max-height:170px;overflow-y:auto;"></div>
         </div>
         <div id="pdv-delivery-fields" class="form-group hidden" style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
           <strong style="font-size:12px;display:block;margin-bottom:8px;">Endereço de Entrega (PDV)</strong>
@@ -2754,19 +2761,38 @@
             <input type="tel" id="cli-phone" placeholder="(22) 99999-9999" />
           </div>
         </div>
+        <div class="form-group">
+          <label class="form-label" for="cli-cep">Buscar por CEP (ViaCEP)</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" id="cli-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" style="flex:1;" oninput="onClientCepInput(this.value)" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="lookupClientCep()">Buscar CEP</button>
+          </div>
+          <div id="cli-cep-status" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
+        </div>
         <div class="grid-2 form-group">
           <div>
-            <label class="form-label" for="cli-neighborhood">Bairro</label>
-            <input type="text" id="cli-neighborhood" placeholder="Ex: Virgem Santa" />
+            <label class="form-label" for="cli-neighborhood-select">Bairro Cadastrado (Taxa)</label>
+            <select id="cli-neighborhood-select" onchange="onClientNeighborhoodSelect()"></select>
           </div>
+          <div>
+            <label class="form-label" for="cli-neighborhood">Bairro (manual / ajustável)</label>
+            <input type="text" id="cli-neighborhood" placeholder="Ex: Virgem Santa" oninput="onClientManualNeighborhoodInput()" />
+          </div>
+        </div>
+        <div class="grid-2 form-group">
           <div>
             <label class="form-label" for="cli-address">Endereço / Nº</label>
             <input type="text" id="cli-address" placeholder="Rua, nº 123" />
+          </div>
+          <div>
+            <label class="form-label" for="cli-fee-preview">Taxa do Bairro</label>
+            <input type="text" id="cli-fee-preview" readonly value="R$ 0,00" style="opacity:.85;" />
           </div>
         </div>
         <div class="flex-wrap form-group">
           <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveClientRecord()">Salvar Cliente</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="clearClientForm()">Limpar</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="syncCustomersFromOrders(false);renderClientsList();">Importar Pedidos</button>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">
           <strong style="font-size:13px;display:block;margin-bottom:6px;">Clientes Cadastrados</strong>
@@ -4966,6 +4992,7 @@
 
     function renderMerchantOrders() {
       state.orders = deduplicateOrders(state.orders);
+      if (typeof syncCustomersFromOrders === 'function') syncCustomersFromOrders(true);
       updateOrderSeqBadge();
       const newCount = state.orders.filter(o => o.status === 'novo').length;
       if (newCount === 0) stopOrderAlarmLoop();
@@ -9031,6 +9058,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     }
 
     function renderCashRegisterUI() {
+      if (typeof populatePdvCustomerSelect === 'function') populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
       const reg = state.cashRegister || { isOpen: false, openingBalance: 0, movements: [] };
       const sum = getCashSummary();
       const subEl = document.getElementById('cash-status-subtitle');
@@ -9198,16 +9226,38 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         return item.addonTargetCategories.some(c => String(c || '').trim().toLowerCase() === prodCatLow);
       };
 
-      state.products.filter(p => {
-        if (p.active === false) return false;
-        const nameLow = String(p?.name || '').trim().toLowerCase();
-        if (!isMeatOrProteinCategory(p?.category)) return false;
-        if (!isAllowedForCurrentDish(p)) return false;
-        if (nameLow === 'carne, frango e linguiça' || nameLow === 'carne, frango e linguica') return false;
-        return !existingAddonNames.has(nameLow) && !existingAddonNames.has('carne: ' + nameLow);
-      }).forEach(p => {
-        baseAddons.push({ name: 'Carne: ' + p.name, price: Number(p.price || 0) });
-      });
+      const isMainDishCat = prodCatLow === 'pratos principais';
+      const proteinAddons = [];
+      const seenProteinKeys = new Set();
+
+      if (isMainDishCat) {
+        state.products.filter(p => {
+          if (p.active === false) return false;
+          const nameLow = String(p?.name || '').trim().toLowerCase();
+          if (!isMeatOrProteinCategory(p?.category)) return false;
+          if (nameLow === 'carne, frango e linguiça' || nameLow === 'carne, frango e linguica') return false;
+          const label = nameLow.startsWith('carne:') ? p.name : ('Carne: ' + p.name);
+          const key = label.toLowerCase();
+          if (existingAddonNames.has(nameLow) || existingAddonNames.has(key) || seenProteinKeys.has(key)) return false;
+          seenProteinKeys.add(key);
+          return true;
+        }).forEach(p => {
+          proteinAddons.push({ name: String(p.name).toLowerCase().startsWith('carne:') ? p.name : ('Carne: ' + p.name), price: Number(p.price || 0), category: 'Proteínas' });
+        });
+
+        if (typeof getPdvProteinOptionsForProduct === 'function') {
+          getPdvProteinOptionsForProduct(prod).forEach(opt => {
+            const label = String(opt?.name || '').trim();
+            if (!label) return;
+            const key = label.toLowerCase();
+            if (existingAddonNames.has(key) || seenProteinKeys.has(key)) return;
+            seenProteinKeys.add(key);
+            proteinAddons.push({ name: key.startsWith('carne:') ? label : ('Carne: ' + label), price: Number(opt.price || 0), category: 'Proteínas' });
+          });
+        }
+
+        proteinAddons.forEach(pa => baseAddons.push(pa));
+      }
 
       state.products.filter(p => {
         if (p.active === false) return false;
@@ -9234,8 +9284,44 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       });
 
       const groups = groupAddonsByCategory(baseAddons, prod);
-      const groupOrder = ['Proteínas', 'Adicionais', 'Adicionais / Complementos', 'Acompanhamentos', 'Coberturas', 'Bebidas', 'Guarnições e Saladas'];
-      const visiblePdvGroups = groupOrder.filter(g => groups[g].length > 0 && !shouldHideSideCategoryInModal(g, prod));
+      if (!isMainDishCat) {
+        groups['Proteínas'] = [];
+      } else if (Array.isArray(proteinAddons) && proteinAddons.length) {
+        groups['Proteínas'] = groups['Proteínas'] || [];
+        const existingProtNames = new Set(groups['Proteínas'].map(x => String(x.displayName || x.name || '').trim().toLowerCase()));
+        proteinAddons.forEach(pa => {
+          const disp = pa.name.replace(/^carne:\s*/i, '');
+          const low = disp.toLowerCase();
+          if (!existingProtNames.has(low) && !existingProtNames.has(pa.name.toLowerCase())) {
+            existingProtNames.add(low);
+            groups['Proteínas'].push({ ...pa, displayName: disp });
+          }
+        });
+      }
+      // Evita duplicação: remove de Adicionais qualquer item que já esteja em Proteínas
+      if (isMainDishCat && Array.isArray(groups['Proteínas']) && groups['Proteínas'].length) {
+        const protKeySet = new Set(groups['Proteínas'].map(x => String(x.displayName || x.name || '').replace(/^carne:\s*/i, '').trim().toLowerCase()));
+        ['Adicionais', 'Adicionais / Complementos'].forEach(gk => {
+          if (Array.isArray(groups[gk])) {
+            groups[gk] = groups[gk].filter(x => {
+              const nm = String(x.displayName || x.name || '').replace(/^carne:\s*/i, '').trim().toLowerCase();
+              return !protKeySet.has(nm);
+            });
+          }
+        });
+      }
+
+      const pdvFreeLimit = prod && Number.isFinite(Number(prod.freeProteins)) && Number(prod.freeProteins) > 0
+        ? Number(prod.freeProteins)
+        : 2;
+      const pdvExtraPrice = (prod && prod.extraProteinPrice !== null && prod.extraProteinPrice !== undefined && prod.extraProteinPrice !== '' && Number.isFinite(Number(prod.extraProteinPrice)))
+        ? Number(prod.extraProteinPrice)
+        : 5;
+
+      const groupOrder = isMainDishCat
+        ? ['Proteínas', 'Adicionais', 'Adicionais / Complementos', 'Acompanhamentos', 'Coberturas', 'Bebidas', 'Guarnições e Saladas']
+        : ['Adicionais', 'Adicionais / Complementos', 'Acompanhamentos', 'Coberturas', 'Bebidas', 'Guarnições e Saladas'];
+      const visiblePdvGroups = groupOrder.filter(g => Array.isArray(groups[g]) && groups[g].length > 0 && !shouldHideSideCategoryInModal(g, prod));
       const hasAny = visiblePdvGroups.length > 0;
 
       if (!hasAny) {
@@ -9245,24 +9331,117 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         wrap.classList.remove('hidden');
         list.className = '';
         list.innerHTML = visiblePdvGroups
-          .map(g => `
-            <div style="margin-bottom:10px;">
-              <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:5px;">${g}</div>
-              <div class="grid-2">
-                ${groups[g].filter(a => !isAddonPausedInSystem(a.name || a.displayName, !!a.disabled)).map(a => `
-                  <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;padding:7px 9px;background:var(--surface-2);border-radius:9px;cursor:pointer;">
-                    <span style="display:flex;align-items:center;gap:5px;">
-                      <input type="checkbox" class="pdv-addon-cb" data-name="${String(a.displayName).replace(/"/g, '&quot;')}" data-price="${Number(a.price || 0)}" style="width:15px;height:15px;" onchange="updatePdvPreviewTotal()" />
-                      ${a.displayName}
-                    </span>
-                    <strong style="color:var(--primary);">${Number(a.price || 0) > 0 ? '+' + formatBRL(a.price) : 'Grátis'}</strong>
-                  </label>
-                `).join('')}
+          .map(g => {
+            const items = groups[g].filter(a => !isAddonPausedInSystem(a.name || a.displayName, !!a.disabled));
+            if (g === 'Proteínas' && isMainDishCat) {
+              return `
+                <div style="margin-bottom:10px;" id="pdv-proteins-box" data-free-limit="${pdvFreeLimit}" data-extra-price="${pdvExtraPrice}">
+                  <div class="flex-between" style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+                    <span>Proteínas (até ${pdvFreeLimit} pedaço(s) grátis • +${formatBRL(pdvExtraPrice)} cada extra)</span>
+                    <span id="pdv-prot-summary" style="color:var(--primary);font-size:11px;">0/${pdvFreeLimit}</span>
+                  </div>
+                  <div class="grid-2">
+                    ${items.map((a, idx) => `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;padding:7px 9px;background:var(--surface-2);border-radius:9px;">
+                        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${a.displayName}</span>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                          <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;min-width:26px;" onclick="adjustPdvProteinQty(${idx}, -1)">−</button>
+                          <strong class="pdv-prot-qty" id="pdv-prot-qty-${idx}" data-name="${String(a.displayName).replace(/"/g, '&quot;')}" style="min-width:16px;text-align:center;">0</strong>
+                          <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;min-width:26px;" onclick="adjustPdvProteinQty(${idx}, 1)">+</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }
+            return `
+              <div style="margin-bottom:10px;">
+                <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:5px;">${g}</div>
+                <div class="grid-2">
+                  ${items.map(a => `
+                    <label style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;padding:7px 9px;background:var(--surface-2);border-radius:9px;cursor:pointer;">
+                      <span style="display:flex;align-items:center;gap:5px;">
+                        <input type="checkbox" class="pdv-addon-cb" data-name="${String(a.displayName).replace(/"/g, '&quot;')}" data-price="${Number(a.price || 0)}" style="width:15px;height:15px;" onchange="updatePdvPreviewTotal()" />
+                        ${a.displayName}
+                      </span>
+                      <strong style="color:var(--primary);">${Number(a.price || 0) > 0 ? '+' + formatBRL(a.price) : 'Grátis'}</strong>
+                    </label>
+                  `).join('')}
+                </div>
               </div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
       }
+      if (typeof updatePdvProteinSummary === 'function') updatePdvProteinSummary();
       updatePdvPreviewTotal();
+      if (isMainDishCat && typeof applyPdvProteinCounterUpgrade === 'function') {
+        applyPdvProteinCounterUpgrade(prod);
+      }
+    }
+
+    function applyPdvProteinCounterUpgrade(prod) {
+      const list = document.getElementById('pdv-addons-list');
+      if (!list) return;
+      const protBox = document.getElementById('pdv-proteins-box');
+      const protNames = new Set();
+      if (protBox) {
+        protBox.querySelectorAll('.pdv-prot-qty').forEach(el => {
+          const n = String(el.dataset.name || '').replace(/^carne:\s*/i, '').trim().toLowerCase();
+          if (n) protNames.add(n);
+        });
+      }
+      // Remove duplicatas em outros blocos do PDV (ex: Adicionais / Complementos)
+      list.querySelectorAll('label').forEach(lbl => {
+        if (protBox && protBox.contains(lbl)) return;
+        const cb = lbl.querySelector('.pdv-addon-cb');
+        const txt = String(cb?.dataset?.name || lbl.textContent || '').replace(/^carne:\s*/i, '').replace(/grátis|\+r\$.*$/i, '').trim().toLowerCase();
+        if (txt && protNames.has(txt)) {
+          const grid = lbl.parentElement;
+          lbl.remove();
+          if (grid && grid.children.length === 0 && grid.parentElement) {
+            grid.parentElement.remove();
+          }
+        }
+      });
+    }
+
+    function adjustPdvProteinQty(idx, delta) {
+      const el = document.getElementById('pdv-prot-qty-' + idx);
+      if (!el) return;
+      const cur = Math.max(0, parseInt(el.textContent || '0', 10) || 0);
+      const next = Math.max(0, cur + delta);
+      el.textContent = String(next);
+      updatePdvProteinSummary();
+      updatePdvPreviewTotal();
+    }
+
+    function getPdvProteinSelectionSummary() {
+      const box = document.getElementById('pdv-proteins-box');
+      if (!box) return { items: [], totalQty: 0, freeLimit: 2, extraPrice: 5, extraQty: 0, extraTotal: 0 };
+      const freeLimit = Math.max(0, parseInt(box.dataset.freeLimit || '2', 10) || 2);
+      const extraPrice = Math.max(0, parseFloat(box.dataset.extraPrice || '5') || 5);
+      const items = [];
+      let totalQty = 0;
+      document.querySelectorAll('.pdv-prot-qty').forEach(el => {
+        const q = Math.max(0, parseInt(el.textContent || '0', 10) || 0);
+        if (q > 0) {
+          totalQty += q;
+          items.push({ name: el.dataset.name, qty: q });
+        }
+      });
+      const extraQty = Math.max(0, totalQty - freeLimit);
+      const extraTotal = extraQty * extraPrice;
+      return { items, totalQty, freeLimit, extraPrice, extraQty, extraTotal };
+    }
+
+    function updatePdvProteinSummary() {
+      const el = document.getElementById('pdv-prot-summary');
+      if (!el) return;
+      const s = getPdvProteinSelectionSummary();
+      el.textContent = s.extraQty > 0
+        ? `${s.totalQty}/${s.freeLimit} grátis (+${s.extraQty} extra = ${formatBRL(s.extraTotal)})`
+        : `${s.totalQty}/${s.freeLimit}`;
     }
 
     function getCurrentPdvFormItem() {
@@ -9278,6 +9457,15 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         name: cb.dataset.name,
         price: Number(cb.dataset.price || 0)
       }));
+      const protSummary = typeof getPdvProteinSelectionSummary === 'function'
+        ? getPdvProteinSelectionSummary()
+        : { items: [], extraQty: 0, extraTotal: 0 };
+      protSummary.items.forEach(pt => {
+        addons.push({ name: `Carne: ${pt.name} (${pt.qty}x)`, price: 0 });
+      });
+      if (protSummary.extraQty > 0 && protSummary.extraTotal > 0) {
+        addons.push({ name: `Proteína Extra (${protSummary.extraQty}x)`, price: protSummary.extraTotal });
+      }
       const extra = addons.reduce((s, a) => s + a.price, 0);
       const obs = (document.getElementById('pdv-obs')?.value || '').trim();
       return {
@@ -9410,6 +9598,8 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('pdv-qty').value = '1';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
       document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
+      document.querySelectorAll('.pdv-prot-qty').forEach(el => { el.textContent = '0'; });
+      if (typeof updatePdvProteinSummary === 'function') updatePdvProteinSummary();
       renderPdvCartUI();
       showToast(`${item.qty}x ${item.name} adicionado à venda!`, 'success');
     }
@@ -9551,11 +9741,134 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       }
     }
 
+    function normalizePdvCustomerText(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    }
+
+    function populatePdvCustomerSelect(filterText = '', selectedId = '') {
+      const sel = document.getElementById('pdv-customer-select');
+      if (!sel) return;
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const q = normalizePdvCustomerText(filterText);
+      const qDigits = String(filterText || '').replace(/\D/g, '');
+      const filtered = customers.filter(c => {
+        if (!q && !qDigits) return true;
+        const nameMatch = normalizePdvCustomerText(c.name).includes(q);
+        const neighMatch = normalizePdvCustomerText(c.neighborhood).includes(q);
+        const addrMatch = normalizePdvCustomerText(c.address).includes(q);
+        const phoneDigits = String(c.phone || '').replace(/\D/g, '');
+        const phoneMatch = qDigits ? phoneDigits.includes(qDigits) : false;
+        return nameMatch || neighMatch || addrMatch || phoneMatch;
+      });
+      sel.innerHTML = '<option value="">Selecionar cliente cadastrado (' + filtered.length + ')...</option>' + filtered.map(c => {
+        const info = [c.phone, c.neighborhood].filter(Boolean).join(' • ');
+        return `<option value="${String(c.id || '').replace(/"/g, '&quot;')}">${c.name}${info ? ' — ' + info : ''}</option>`;
+      }).join('');
+      if (selectedId) sel.value = selectedId;
+    }
+
+    function renderPdvCustomerResults(filterText = '') {
+      const box = document.getElementById('pdv-customer-results');
+      if (!box) return;
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const q = normalizePdvCustomerText(filterText);
+      const qDigits = String(filterText || '').replace(/\D/g, '');
+      const matches = customers.filter(c => {
+        if (!q && !qDigits) return true;
+        const nameMatch = normalizePdvCustomerText(c.name).includes(q);
+        const neighMatch = normalizePdvCustomerText(c.neighborhood).includes(q);
+        const addrMatch = normalizePdvCustomerText(c.address).includes(q);
+        const phoneDigits = String(c.phone || '').replace(/\D/g, '');
+        const phoneMatch = qDigits ? phoneDigits.includes(qDigits) : false;
+        return nameMatch || neighMatch || addrMatch || phoneMatch;
+      }).slice(0, 8);
+
+      if (!matches.length) {
+        box.innerHTML = '<div style="padding:8px 10px;font-size:12px;color:var(--text-muted);">Nenhum cliente encontrado.</div>';
+        box.style.display = 'block';
+        return;
+      }
+      box.innerHTML = matches.map(c => `
+        <button type="button" onclick="applyPdvCustomerById('${String(c.id || '').replace(/'/g, "\'")}')" style="display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-bottom:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:12px;">
+          <strong>${c.name || 'Cliente'}</strong>${c.phone ? ' • ' + c.phone : ''}
+          <div style="font-size:11px;color:var(--text-muted);">${[c.neighborhood, c.address, c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' • ')}</div>
+        </button>
+      `).join('');
+      box.style.display = 'block';
+    }
+
+    function togglePdvCustomerDropdown() {
+      const box = document.getElementById('pdv-customer-results');
+      if (!box) return;
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+      } else {
+        const val = document.getElementById('pdv-customer')?.value || '';
+        populatePdvCustomerSelect(val);
+        renderPdvCustomerResults(val);
+      }
+    }
+
+    function onPdvCustomerSearchInput(val) {
+      populatePdvCustomerSelect(val);
+      const trimmed = String(val || '').trim();
+      if (trimmed.length >= 1) {
+        renderPdvCustomerResults(trimmed);
+      } else {
+        const box = document.getElementById('pdv-customer-results');
+        if (box) box.style.display = 'none';
+      }
+    }
+
+    function onPdvCustomerSelect() {
+      const sel = document.getElementById('pdv-customer-select');
+      if (!sel || !sel.value) return;
+      applyPdvCustomerById(sel.value);
+    }
+
+    function applyPdvCustomerById(id) {
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const c = customers.find(x => String(x.id) === String(id));
+      if (!c) return;
+      const nameInp = document.getElementById('pdv-customer');
+      if (nameInp) nameInp.value = c.name || '';
+      const sel = document.getElementById('pdv-customer-select');
+      if (sel) sel.value = c.id || '';
+      const resBox = document.getElementById('pdv-customer-results');
+      if (resBox) resBox.style.display = 'none';
+
+      if (c.neighborhood || c.address || c.cep) {
+        const modeEl = document.getElementById('pdv-mode');
+        if (modeEl && modeEl.value !== 'delivery') {
+          modeEl.value = 'delivery';
+          togglePdvDeliveryFields();
+        }
+        const phoneEl = document.getElementById('pdv-phone');
+        const cepEl = document.getElementById('pdv-cep');
+        const neighEl = document.getElementById('pdv-neighborhood');
+        const streetEl = document.getElementById('pdv-street');
+        const numEl = document.getElementById('pdv-number');
+        const refEl = document.getElementById('pdv-ref');
+        if (phoneEl && c.phone) phoneEl.value = c.phone;
+        if (cepEl && c.cep) cepEl.value = c.cep;
+        if (neighEl && c.neighborhood) neighEl.value = c.neighborhood;
+        if (c.address) {
+          const parts = String(c.address).split(',');
+          if (streetEl) streetEl.value = (parts[0] || c.address).trim();
+          if (numEl && parts.length > 1 && !numEl.value.trim()) numEl.value = parts.slice(1).join(',').trim();
+        }
+        populatePdvNeighborhoodSelect(c.neighborhood || '');
+        updatePdvPreviewTotal();
+      }
+      showToast(`Cliente ${c.name} selecionado no PDV.`, 'info');
+    }
+
     function togglePdvDeliveryFields() {
       const mode = document.getElementById('pdv-mode')?.value || 'pickup';
       const box = document.getElementById('pdv-delivery-fields');
       if (box) box.classList.toggle('hidden', mode !== 'delivery');
       if (mode === 'delivery') populatePdvNeighborhoodSelect();
+      populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
       updatePdvPreviewTotal();
     }
 
@@ -9608,6 +9921,8 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('pdv-qty').value = '1';
       if (document.getElementById('pdv-product-search')) document.getElementById('pdv-product-search').value = '';
       if (document.getElementById('pdv-customer')) document.getElementById('pdv-customer').value = '';
+      if (document.getElementById('pdv-customer-select')) document.getElementById('pdv-customer-select').value = '';
+      if (document.getElementById('pdv-customer-results')) document.getElementById('pdv-customer-results').style.display = 'none';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
       ['pdv-cep', 'pdv-phone', 'pdv-neighborhood', 'pdv-street', 'pdv-number', 'pdv-ref'].forEach(id => {
         const el = document.getElementById(id);
@@ -10329,7 +10644,10 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     }
 
     function openClientsModal() {
+      if (typeof populateClientNeighborhoodSelect === 'function') { populateClientNeighborhoodSelect(); updateClientFeePreview(); }
       clearClientForm();
+      renderClientsList();
+      if (typeof syncCustomersFromOrders === 'function') syncCustomersFromOrders(true);
       renderClientsList();
       openModal('clients-modal');
     }
@@ -10338,8 +10656,111 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('cli-id').value = '';
       document.getElementById('cli-name').value = '';
       document.getElementById('cli-phone').value = '';
+      if (document.getElementById('cli-cep')) document.getElementById('cli-cep').value = '';
+      if (document.getElementById('cli-cep-status')) document.getElementById('cli-cep-status').textContent = '';
       document.getElementById('cli-neighborhood').value = '';
       document.getElementById('cli-address').value = '';
+      populateClientNeighborhoodSelect('');
+      updateClientFeePreview();
+    }
+
+    function populateClientNeighborhoodSelect(selectedName = '') {
+      const sel = document.getElementById('cli-neighborhood-select');
+      if (!sel) return;
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      sel.innerHTML = '<option value="">Selecione um bairro cadastrado...</option>' + list.map((n, idx) => {
+        const fee = Number(n.fee || 0);
+        const timeTxt = n.time ? ` • ${n.time}` : '';
+        return `<option value="${idx}">${n.name} — ${formatBRL(fee)}${timeTxt}</option>`;
+      }).join('');
+      const target = selectedName || (document.getElementById('cli-neighborhood')?.value || '').trim();
+      if (target) {
+        const foundIdx = list.findIndex(n => norm(n.name) === norm(target));
+        sel.value = foundIdx >= 0 ? String(foundIdx) : '';
+      }
+    }
+
+    function getClientSelectedFee() {
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const sel = document.getElementById('cli-neighborhood-select');
+      if (sel && sel.value !== '' && list[Number(sel.value)]) {
+        return Number(list[Number(sel.value)].fee || 0);
+      }
+      const manual = (document.getElementById('cli-neighborhood')?.value || '').trim();
+      if (manual) {
+        const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+        const found = list.find(n => norm(n.name) === norm(manual));
+        if (found) return Number(found.fee || 0);
+      }
+      return 0;
+    }
+
+    function updateClientFeePreview() {
+      const el = document.getElementById('cli-fee-preview');
+      if (el) el.value = formatBRL(getClientSelectedFee());
+    }
+
+    function onClientNeighborhoodSelect() {
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const sel = document.getElementById('cli-neighborhood-select');
+      const inp = document.getElementById('cli-neighborhood');
+      if (sel && sel.value !== '' && list[Number(sel.value)] && inp) {
+        inp.value = list[Number(sel.value)].name;
+      }
+      updateClientFeePreview();
+    }
+
+    function onClientManualNeighborhoodInput() {
+      const list = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+      const inp = document.getElementById('cli-neighborhood');
+      const sel = document.getElementById('cli-neighborhood-select');
+      if (!inp || !sel) return;
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const idx = list.findIndex(n => norm(n.name) === norm(inp.value));
+      sel.value = idx >= 0 ? String(idx) : '';
+      updateClientFeePreview();
+    }
+
+    function onClientCepInput(raw) {
+      const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+      const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+      const el = document.getElementById('cli-cep');
+      if (el && el.value !== formatted) el.value = formatted;
+      if (digits.length === 8) lookupClientCep();
+    }
+
+    async function lookupClientCep() {
+      const cepEl = document.getElementById('cli-cep');
+      const statusEl = document.getElementById('cli-cep-status');
+      const digits = String(cepEl?.value || '').replace(/\D/g, '');
+      if (digits.length !== 8) {
+        if (statusEl) statusEl.textContent = 'Informe um CEP com 8 dígitos.';
+        return;
+      }
+      if (statusEl) statusEl.textContent = 'Buscando CEP...';
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (!res.ok || data?.erro) {
+          if (statusEl) statusEl.textContent = 'CEP não encontrado.';
+          return;
+        }
+        const addrEl = document.getElementById('cli-address');
+        const neighEl = document.getElementById('cli-neighborhood');
+        if (addrEl && data.logradouro && !addrEl.value.trim()) addrEl.value = data.logradouro;
+        if (neighEl && data.bairro) neighEl.value = data.bairro;
+        populateClientNeighborhoodSelect(data.bairro || '');
+        updateClientFeePreview();
+        const fee = getClientSelectedFee();
+        if (statusEl) {
+          statusEl.textContent = data.bairro
+            ? `Encontrado: ${data.bairro} • Taxa: ${formatBRL(fee)}`
+            : `Encontrado: ${data.localidade || ''}`;
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = 'Falha ao consultar CEP.';
+      }
     }
 
     async function saveClientRecord() {
@@ -10347,11 +10768,15 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const phone = (document.getElementById('cli-phone')?.value || '').trim();
       if (!name || !phone) { showToast('Informe nome e telefone do cliente.', 'error'); return; }
       const id = document.getElementById('cli-id').value || ('cli_' + Date.now());
+      const neighborhood = (document.getElementById('cli-neighborhood')?.value || '').trim();
+      const deliveryFee = getClientSelectedFee();
       const rec = {
         id,
         name,
         phone,
-        neighborhood: (document.getElementById('cli-neighborhood')?.value || '').trim(),
+        cep: (document.getElementById('cli-cep')?.value || '').trim(),
+        neighborhood,
+        deliveryFee,
         address: (document.getElementById('cli-address')?.value || '').trim()
       };
       const idx = state.customers.findIndex(c => c.id === id);
@@ -10372,8 +10797,11 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('cli-id').value = c.id;
       document.getElementById('cli-name').value = c.name || '';
       document.getElementById('cli-phone').value = c.phone || '';
+      if (document.getElementById('cli-cep')) document.getElementById('cli-cep').value = c.cep || '';
       document.getElementById('cli-neighborhood').value = c.neighborhood || '';
       document.getElementById('cli-address').value = c.address || '';
+      populateClientNeighborhoodSelect(c.neighborhood || '');
+      updateClientFeePreview();
     }
 
     async function deleteClientRecord(id) {
@@ -10381,6 +10809,123 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       await persistStoreSettings();
       renderClientsList();
       showToast('Cliente removido.', 'info');
+    }
+
+    let __sfCustomersSyncTimer = null;
+    let __sfCustomersSyncHash = '';
+    function scheduleCustomersCloudSync(delayMs = 1800) {
+      try {
+        if (!fb || !fbDb || !state.activeLojaId || state.activeLojaId === 'local_default') return;
+        const payload = (Array.isArray(state.customers) ? state.customers : []).slice(0, 200);
+        const sig = JSON.stringify(payload.map(c => [c.id, c.name, c.phone, c.cep, c.neighborhood, c.address, c.deliveryFee]));
+        if (sig === __sfCustomersSyncHash) return;
+        if (__sfCustomersSyncTimer) clearTimeout(__sfCustomersSyncTimer);
+        __sfCustomersSyncTimer = setTimeout(async () => {
+          __sfCustomersSyncTimer = null;
+          try {
+            if (!fb || !fbDb || !state.activeLojaId || state.activeLojaId === 'local_default') return;
+            const latest = (Array.isArray(state.customers) ? state.customers : []).slice(0, 200);
+            const latestSig = JSON.stringify(latest.map(c => [c.id, c.name, c.phone, c.cep, c.neighborhood, c.address, c.deliveryFee]));
+            if (latestSig === __sfCustomersSyncHash) return;
+            await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId), { customers: latest }, { merge: true });
+            __sfCustomersSyncHash = latestSig;
+          } catch {}
+        }, delayMs);
+      } catch {}
+    }
+
+    function syncCustomersFromOrders(silent = true) {
+      if (!Array.isArray(state.customers)) state.customers = [];
+      const orders = Array.isArray(state.orders) ? state.orders : [];
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const normNeigh = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const neighborhoods = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+
+      const ignoredNames = new Set(['balcao', 'balcão', 'balcao / pdv', 'balcão / pdv', 'cliente entrega (pdv)', 'cliente', '']);
+      let added = 0;
+      let updated = 0;
+
+      orders.forEach((o, idx) => {
+        if (!o || o.status === 'cancelado') return;
+        const rawName = String(o.customerName || o.clienteNome || o.customer || '').trim();
+        const nameLow = normName(rawName);
+        if (!rawName || ignoredNames.has(nameLow)) return;
+
+        const phone = String(o.customerPhone || o.clienteTelefone || o.phone || '').trim();
+        const phoneDigits = normPhone(phone);
+        const addrObj = (o.endereco && typeof o.endereco === 'object') ? o.endereco : null;
+        const cep = String(addrObj?.cep || o.cep || '').trim();
+        const neighborhood = String(
+          addrObj?.bairro ||
+          o.neighborhood ||
+          (o.deliveryMode === 'pickup' ? '' : '')
+        ).trim();
+        const cleanNeigh = (neighborhood === 'Retirada no Balcão' || neighborhood === 'Entrega (PDV)') ? '' : neighborhood;
+        const address = String(
+          addrObj?.texto ||
+          (addrObj?.rua ? (addrObj.rua + (addrObj.numero ? ', ' + addrObj.numero : '')) : '') ||
+          (typeof o.endereco === 'string' ? o.endereco : '') ||
+          o.address ||
+          ''
+        ).trim();
+
+        const matchedNeigh = cleanNeigh
+          ? neighborhoods.find(n => normNeigh(n.name) === normNeigh(cleanNeigh))
+          : null;
+        const deliveryFee = matchedNeigh
+          ? Number(matchedNeigh.fee || 0)
+          : Number(o.deliveryFee || 0);
+
+        let existingIdx = -1;
+        if (phoneDigits && phoneDigits.length >= 8) {
+          existingIdx = state.customers.findIndex(c => normPhone(c.phone) === phoneDigits);
+        }
+        if (existingIdx < 0 && nameLow) {
+          existingIdx = state.customers.findIndex(c => normName(c.name) === nameLow);
+        }
+
+        if (existingIdx >= 0) {
+          const cur = state.customers[existingIdx];
+          let changed = false;
+          if (!cur.phone && phone) { cur.phone = phone; changed = true; }
+          if (!cur.cep && cep) { cur.cep = cep; changed = true; }
+          if (!cur.neighborhood && cleanNeigh) { cur.neighborhood = cleanNeigh; changed = true; }
+          if (!cur.address && address) { cur.address = address; changed = true; }
+          if ((!cur.deliveryFee || Number(cur.deliveryFee) === 0) && deliveryFee > 0) {
+            cur.deliveryFee = deliveryFee;
+            changed = true;
+          }
+          if (changed) updated++;
+        } else {
+          state.customers.push({
+            id: 'cli_ord_' + (o.id || (Date.now() + '_' + idx)),
+            name: rawName,
+            phone: phone || '',
+            cep: cep || '',
+            neighborhood: cleanNeigh || '',
+            deliveryFee: deliveryFee || 0,
+            address: address || '',
+            source: o.source === 'PDV' ? 'pdv' : 'pedido'
+          });
+          added++;
+        }
+      });
+
+      if (added > 0 || updated > 0) {
+        state.customers = state.customers.slice(0, 500);
+        try { saveLocalBackup(); } catch {}
+        if (typeof populatePdvCustomerSelect === 'function') {
+          populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
+        }
+        if (typeof scheduleCustomersCloudSync === 'function') {
+          scheduleCustomersCloudSync();
+        }
+        if (!silent) {
+          showToast(`Clientes sincronizados: +${added} novo(s), ${updated} atualizado(s).`, 'success');
+        }
+      }
+      return { added, updated };
     }
 
     function renderClientsList() {
@@ -10395,7 +10940,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
           <div>
             <strong>${c.name}</strong> • ${formatPhoneDisplay(c.phone)}
             ${c.source === 'portal' ? '<span class="badge badge-primary" style="margin-left:4px;">Portal</span>' : ''}
-            <div style="font-size:11px;color:var(--text-muted);">${c.neighborhood || ''}${c.address ? ' • ' + c.address : ''}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${[c.neighborhood, c.address, c.cep ? 'CEP ' + c.cep : '', Number(c.deliveryFee || 0) > 0 ? 'Taxa ' + formatBRL(c.deliveryFee) : ''].filter(Boolean).join(' • ')}</div>
           </div>
           <div class="flex-wrap">
             <button type="button" class="btn btn-outline btn-sm" onclick="editClientRecord('${c.id}')">Editar</button>
