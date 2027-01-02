@@ -1710,6 +1710,30 @@
         </div>
       </div>
 
+      <div class="card" id="rep-churn-card">
+        <div class="flex-between flex-wrap" style="margin-bottom:10px;gap:8px;">
+          <strong style="font-size:14px;">Clientes sem Rotatividade (Promoções / WhatsApp)</strong>
+          <div class="flex-wrap" style="gap:6px;align-items:center;">
+            <select id="rep-churn-days" onchange="renderCustomerChurnReport()" style="padding:5px 8px;font-size:12px;">
+              <option value="7" selected>Sem pedir há 7+ dias</option>
+              <option value="14">Sem pedir há 14+ dias</option>
+              <option value="30">Sem pedir há 30+ dias</option>
+              <option value="0">Nunca pediram / todos inativos</option>
+            </select>
+            <select id="rep-churn-template" onchange="renderCustomerChurnReport()" style="padding:5px 8px;font-size:12px;">
+              <option value="menu_link">Cardápio do Dia + Link</option>
+              <option value="promo_7d">Saudade (7+ dias) + Promo</option>
+              <option value="vip_offer">Oferta Especial / Cupom</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyCustomerChurnReport()">Copiar Lista</button>
+          </div>
+        </div>
+        <div id="rep-churn-list" style="font-size:13px;"></div>
+        <div class="report-module-footer">
+          <div class="report-module-totals" id="rep-churn-footer">Clientes: 0</div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="flex-between flex-wrap" style="margin-bottom:10px;">
           <strong style="font-size:14px;">Relatório Diário de Entregas por Entregador</strong>
@@ -4553,6 +4577,7 @@
     }
 
     function switchMerchantTab(tab) {
+      if (tab === 'reports' && typeof renderCustomerChurnReport === 'function') setTimeout(renderCustomerChurnReport, 60);
       merchantTab = tab;
       ['orders', 'products', 'menu', 'cash', 'stock', 'reports', 'settings'].forEach(t => {
         document.getElementById(`mtab-${t}`)?.classList.toggle('hidden', t !== tab);
@@ -10568,6 +10593,142 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       return { added, updated };
     }
 
+    function getStoreOrderLink() {
+      try {
+        const customUrl = String(state.store?.storeUrl || state.store?.publicUrl || '').trim();
+        if (customUrl) return customUrl;
+        const base = window.location.href.split('#')[0];
+        return base;
+      } catch {
+        return 'https://emersonsystems.github.io/SMARTFOOD/';
+      }
+    }
+
+    function buildDailyMenuWhatsAppText(customerName = '', templateKey = 'menu_link') {
+      const storeName = String(state.store?.name || 'Nossa Loja').trim();
+      const link = getStoreOrderLink();
+      const firstName = String(customerName || '').trim().split(/\s+/)[0] || '';
+      const greeting = firstName ? `Olá, ${firstName}!` : 'Olá!';
+
+      const activeProds = (Array.isArray(state.products) ? state.products : [])
+        .filter(p => p && p.active !== false && p.showInMenu !== false);
+      const byCat = {};
+      activeProds.forEach(p => {
+        const cat = String(p.category || 'Cardápio').trim() || 'Cardápio';
+        if (!byCat[cat]) byCat[cat] = [];
+        if (byCat[cat].length < 5) {
+          const price = Number(p.promoPrice || p.price || 0);
+          byCat[cat].push(`• ${p.name}${price > 0 ? ' — ' + formatBRL(price) : ''}`);
+        }
+      });
+      const menuLines = Object.keys(byCat).slice(0, 4).map(cat => `*${cat}:*\n` + byCat[cat].join('\n')).join('\n\n');
+
+      if (templateKey === 'promo_7d') {
+        return `${greeting} Sentimos sua falta aqui na *${storeName}*! Já faz mais de uma semana do seu último pedido.\n\nConfira o cardápio de hoje e faça seu pedido pelo link:\n${link}${menuLines ? '\n\n' + menuLines : ''}`;
+      }
+      if (templateKey === 'vip_offer') {
+        return `${greeting} Preparamos uma condição especial para o seu retorno na *${storeName}*!\n\nVeja as opções do dia e peça direto no link:\n${link}${menuLines ? '\n\n' + menuLines : ''}`;
+      }
+      return `${greeting} Segue o cardápio do dia da *${storeName}*!\n\nFaça seu pedido direto pelo link:\n${link}${menuLines ? '\n\n' + menuLines : ''}`;
+    }
+
+    function sendClientWhatsAppMessage(clientId, templateKey = 'menu_link') {
+      const c = (Array.isArray(state.customers) ? state.customers : []).find(x => String(x.id) === String(clientId));
+      if (!c) return;
+      const digits = String(c.phone || '').replace(/\D/g, '');
+      const waDigits = digits.length <= 11 && digits.length >= 10 ? ('55' + digits) : digits;
+      if (!waDigits || waDigits.length < 12) {
+        showToast('Cliente sem telefone WhatsApp válido.', 'error');
+        return;
+      }
+      const msg = buildDailyMenuWhatsAppText(c.name || '', templateKey);
+      const url = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function getCustomerLastOrderMap() {
+      const map = new Map();
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      (Array.isArray(state.orders) ? state.orders : []).forEach(o => {
+        if (!o || o.status === 'cancelado') return;
+        const ts = Number(o.createdAt || o.timestamp || 0) || 0;
+        const ph = normPhone(o.customerPhone || o.clienteTelefone || o.phone || '');
+        const nm = normName(o.customerName || o.clienteNome || o.customer || '');
+        if (ph && ph.length >= 8) {
+          const cur = map.get('p:' + ph) || { lastTs: 0, count: 0 };
+          if (ts > cur.lastTs) cur.lastTs = ts;
+          cur.count += 1;
+          map.set('p:' + ph, cur);
+        }
+        if (nm) {
+          const cur = map.get('n:' + nm) || { lastTs: 0, count: 0 };
+          if (ts > cur.lastTs) cur.lastTs = ts;
+          cur.count += 1;
+          map.set('n:' + nm, cur);
+        }
+      });
+      return map;
+    }
+
+    function computeInactiveCustomers(minDays = 7) {
+      const now = Date.now();
+      const dayMs = 86400000;
+      const map = getCustomerLastOrderMap();
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      return customers.map(c => {
+        const ph = normPhone(c.phone);
+        const nm = normName(c.name);
+        const info = (ph && map.get('p:' + ph)) || (nm && map.get('n:' + nm)) || { lastTs: 0, count: 0 };
+        const daysSince = info.lastTs > 0 ? Math.floor((now - info.lastTs) / dayMs) : null;
+        return { client: c, lastTs: info.lastTs, count: info.count, daysSince };
+      }).filter(row => {
+        if (Number(minDays) === 0) return row.lastTs === 0 || (row.daysSince !== null && row.daysSince >= 7);
+        if (row.lastTs === 0) return true;
+        return row.daysSince >= Number(minDays);
+      }).sort((a, b) => (b.daysSince ?? 9999) - (a.daysSince ?? 9999));
+    }
+
+    function renderCustomerChurnReport() {
+      const box = document.getElementById('rep-churn-list');
+      const footer = document.getElementById('rep-churn-footer');
+      if (!box) return;
+      const days = parseInt(document.getElementById('rep-churn-days')?.value || '7', 10);
+      const tpl = document.getElementById('rep-churn-template')?.value || 'menu_link';
+      const rows = computeInactiveCustomers(days);
+      if (footer) footer.textContent = `Clientes: ${rows.length}`;
+      if (!rows.length) {
+        box.innerHTML = '<div style="color:var(--text-muted);">Nenhum cliente inativo no filtro selecionado.</div>';
+        return;
+      }
+      box.innerHTML = rows.map(({ client: c, daysSince, count }) => {
+        const statusTxt = daysSince === null ? 'Sem pedidos registrados' : `Último pedido há ${daysSince} dia(s) (${count} pedido(s))`;
+        return `
+          <div class="flex-between flex-wrap" style="padding:8px 0;border-bottom:1px solid var(--border);gap:8px;">
+            <div>
+              <strong>${c.name}</strong> • ${formatPhoneDisplay(c.phone)}
+              <div style="font-size:11px;color:var(--text-muted);">${statusTxt}${c.neighborhood ? ' • ' + c.neighborhood : ''}</div>
+            </div>
+            <div class="flex-wrap" style="gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','menu_link')">Cardápio + Link</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','${tpl}')">Texto Pronto</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyCustomerChurnReport() {
+      const days = parseInt(document.getElementById('rep-churn-days')?.value || '7', 10);
+      const rows = computeInactiveCustomers(days);
+      const lines = rows.map(({ client: c, daysSince }) => `${c.name} - ${c.phone} (${daysSince === null ? 'sem pedidos' : daysSince + 'd'})`);
+      const text = lines.join('\n') || 'Nenhum cliente inativo.';
+      try { navigator.clipboard?.writeText(text); } catch {}
+      showToast('Lista de clientes sem rotatividade copiada!', 'success');
+    }
+
     function renderClientsList() {
       const box = document.getElementById('clients-list');
       if (!box) return;
@@ -10583,6 +10744,8 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
             <div style="font-size:11px;color:var(--text-muted);">${[c.neighborhood, c.address, c.cep ? 'CEP ' + c.cep : '', Number(c.deliveryFee || 0) > 0 ? 'Taxa ' + formatBRL(c.deliveryFee) : ''].filter(Boolean).join(' • ')}</div>
           </div>
           <div class="flex-wrap">
+            <button type="button" class="btn btn-primary btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','menu_link')">Cardápio WhatsApp</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="sendClientWhatsAppMessage('${c.id}','promo_7d')">7d+ Promo</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="editClientRecord('${c.id}')">Editar</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteClientRecord('${c.id}')">×</button>
           </div>
