@@ -10695,7 +10695,12 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       if (combos.length) {
         extras.push('*Combos Ativos:*\n' + combos.map(c => {
           const pr = Number(c.promoPrice || c.price || 0);
-          const desc = c.comboItems ? ` (${c.comboItems})` : '';
+          let desc = '';
+          if (Array.isArray(c.comboItems) && c.comboItems.length) {
+            desc = ' (' + c.comboItems.map(it => typeof it === 'string' ? it : (it?.name || it?.title || '')).filter(Boolean).join(', ') + ')';
+          } else if (typeof c.comboItems === 'string' && c.comboItems.trim() && c.comboItems.trim() !== '[object Object]') {
+            desc = ' (' + c.comboItems.trim() + ')';
+          }
           return `• ${c.name}${desc}${pr > 0 ? ' — ' + formatBRL(pr) : ''}`;
         }).join('\n'));
       }
