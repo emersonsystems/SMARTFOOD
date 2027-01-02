@@ -8950,7 +8950,10 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         if (el) el.value = '';
       });
       if (document.getElementById('pdv-mode')) {
-        dofunction normalizeNeighborhoodKey(str) {
+        do
+        togglePdvDeliveryFields();
+      }
+      function normalizeNeighborhoodKey(str) {
       return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
     }
 
