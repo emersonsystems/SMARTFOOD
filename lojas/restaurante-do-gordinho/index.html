@@ -1505,7 +1505,14 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="pdv-customer">Cliente (opcional)</label>
-          <input type="text" id="pdv-customer" placeholder="Ex: Balcão / Nome" />
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+            <input type="text" id="pdv-customer" placeholder="Ex: Balcão / Nome" style="flex:1;" oninput="onPdvCustomerSearchInput(this.value)" autocomplete="off" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="togglePdvCustomerDropdown()">Buscar</button>
+          </div>
+          <select id="pdv-customer-select" onchange="onPdvCustomerSelect()" style="width:100%;font-size:12px;">
+            <option value="">Selecionar cliente cadastrado...</option>
+          </select>
+          <div id="pdv-customer-results" style="display:none;margin-top:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);max-height:170px;overflow-y:auto;"></div>
         </div>
         <div id="pdv-delivery-fields" class="form-group hidden" style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
           <strong style="font-size:12px;display:block;margin-bottom:8px;">Endereço de Entrega (PDV)</strong>
@@ -2785,6 +2792,7 @@
         <div class="flex-wrap form-group">
           <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveClientRecord()">Salvar Cliente</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="clearClientForm()">Limpar</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="syncCustomersFromOrders(false);renderClientsList();">Importar Pedidos</button>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">
           <strong style="font-size:13px;display:block;margin-bottom:6px;">Clientes Cadastrados</strong>
@@ -4761,6 +4769,7 @@
 
     function renderMerchantOrders() {
       state.orders = deduplicateOrders(state.orders);
+      if (typeof syncCustomersFromOrders === 'function') syncCustomersFromOrders(true);
       updateOrderSeqBadge();
       const newCount = state.orders.filter(o => o.status === 'novo').length;
       if (newCount === 0) stopOrderAlarmLoop();
@@ -8689,6 +8698,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     }
 
     function renderCashRegisterUI() {
+      if (typeof populatePdvCustomerSelect === 'function') populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
       const reg = state.cashRegister || { isOpen: false, openingBalance: 0, movements: [] };
       const sum = getCashSummary();
       const subEl = document.getElementById('cash-status-subtitle');
@@ -9371,11 +9381,134 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       }
     }
 
+    function normalizePdvCustomerText(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    }
+
+    function populatePdvCustomerSelect(filterText = '', selectedId = '') {
+      const sel = document.getElementById('pdv-customer-select');
+      if (!sel) return;
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const q = normalizePdvCustomerText(filterText);
+      const qDigits = String(filterText || '').replace(/\D/g, '');
+      const filtered = customers.filter(c => {
+        if (!q && !qDigits) return true;
+        const nameMatch = normalizePdvCustomerText(c.name).includes(q);
+        const neighMatch = normalizePdvCustomerText(c.neighborhood).includes(q);
+        const addrMatch = normalizePdvCustomerText(c.address).includes(q);
+        const phoneDigits = String(c.phone || '').replace(/\D/g, '');
+        const phoneMatch = qDigits ? phoneDigits.includes(qDigits) : false;
+        return nameMatch || neighMatch || addrMatch || phoneMatch;
+      });
+      sel.innerHTML = '<option value="">Selecionar cliente cadastrado (' + filtered.length + ')...</option>' + filtered.map(c => {
+        const info = [c.phone, c.neighborhood].filter(Boolean).join(' • ');
+        return `<option value="${String(c.id || '').replace(/"/g, '&quot;')}">${c.name}${info ? ' — ' + info : ''}</option>`;
+      }).join('');
+      if (selectedId) sel.value = selectedId;
+    }
+
+    function renderPdvCustomerResults(filterText = '') {
+      const box = document.getElementById('pdv-customer-results');
+      if (!box) return;
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const q = normalizePdvCustomerText(filterText);
+      const qDigits = String(filterText || '').replace(/\D/g, '');
+      const matches = customers.filter(c => {
+        if (!q && !qDigits) return true;
+        const nameMatch = normalizePdvCustomerText(c.name).includes(q);
+        const neighMatch = normalizePdvCustomerText(c.neighborhood).includes(q);
+        const addrMatch = normalizePdvCustomerText(c.address).includes(q);
+        const phoneDigits = String(c.phone || '').replace(/\D/g, '');
+        const phoneMatch = qDigits ? phoneDigits.includes(qDigits) : false;
+        return nameMatch || neighMatch || addrMatch || phoneMatch;
+      }).slice(0, 8);
+
+      if (!matches.length) {
+        box.innerHTML = '<div style="padding:8px 10px;font-size:12px;color:var(--text-muted);">Nenhum cliente encontrado.</div>';
+        box.style.display = 'block';
+        return;
+      }
+      box.innerHTML = matches.map(c => `
+        <button type="button" onclick="applyPdvCustomerById('${String(c.id || '').replace(/'/g, "\'")}')" style="display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-bottom:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:12px;">
+          <strong>${c.name || 'Cliente'}</strong>${c.phone ? ' • ' + c.phone : ''}
+          <div style="font-size:11px;color:var(--text-muted);">${[c.neighborhood, c.address, c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' • ')}</div>
+        </button>
+      `).join('');
+      box.style.display = 'block';
+    }
+
+    function togglePdvCustomerDropdown() {
+      const box = document.getElementById('pdv-customer-results');
+      if (!box) return;
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+      } else {
+        const val = document.getElementById('pdv-customer')?.value || '';
+        populatePdvCustomerSelect(val);
+        renderPdvCustomerResults(val);
+      }
+    }
+
+    function onPdvCustomerSearchInput(val) {
+      populatePdvCustomerSelect(val);
+      const trimmed = String(val || '').trim();
+      if (trimmed.length >= 1) {
+        renderPdvCustomerResults(trimmed);
+      } else {
+        const box = document.getElementById('pdv-customer-results');
+        if (box) box.style.display = 'none';
+      }
+    }
+
+    function onPdvCustomerSelect() {
+      const sel = document.getElementById('pdv-customer-select');
+      if (!sel || !sel.value) return;
+      applyPdvCustomerById(sel.value);
+    }
+
+    function applyPdvCustomerById(id) {
+      const customers = Array.isArray(state.customers) ? state.customers : [];
+      const c = customers.find(x => String(x.id) === String(id));
+      if (!c) return;
+      const nameInp = document.getElementById('pdv-customer');
+      if (nameInp) nameInp.value = c.name || '';
+      const sel = document.getElementById('pdv-customer-select');
+      if (sel) sel.value = c.id || '';
+      const resBox = document.getElementById('pdv-customer-results');
+      if (resBox) resBox.style.display = 'none';
+
+      if (c.neighborhood || c.address || c.cep) {
+        const modeEl = document.getElementById('pdv-mode');
+        if (modeEl && modeEl.value !== 'delivery') {
+          modeEl.value = 'delivery';
+          togglePdvDeliveryFields();
+        }
+        const phoneEl = document.getElementById('pdv-phone');
+        const cepEl = document.getElementById('pdv-cep');
+        const neighEl = document.getElementById('pdv-neighborhood');
+        const streetEl = document.getElementById('pdv-street');
+        const numEl = document.getElementById('pdv-number');
+        const refEl = document.getElementById('pdv-ref');
+        if (phoneEl && c.phone) phoneEl.value = c.phone;
+        if (cepEl && c.cep) cepEl.value = c.cep;
+        if (neighEl && c.neighborhood) neighEl.value = c.neighborhood;
+        if (c.address) {
+          const parts = String(c.address).split(',');
+          if (streetEl) streetEl.value = (parts[0] || c.address).trim();
+          if (numEl && parts.length > 1 && !numEl.value.trim()) numEl.value = parts.slice(1).join(',').trim();
+        }
+        populatePdvNeighborhoodSelect(c.neighborhood || '');
+        updatePdvPreviewTotal();
+      }
+      showToast(`Cliente ${c.name} selecionado no PDV.`, 'info');
+    }
+
     function togglePdvDeliveryFields() {
       const mode = document.getElementById('pdv-mode')?.value || 'pickup';
       const box = document.getElementById('pdv-delivery-fields');
       if (box) box.classList.toggle('hidden', mode !== 'delivery');
       if (mode === 'delivery') populatePdvNeighborhoodSelect();
+      populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
       updatePdvPreviewTotal();
     }
 
@@ -9428,6 +9561,8 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       document.getElementById('pdv-qty').value = '1';
       if (document.getElementById('pdv-product-search')) document.getElementById('pdv-product-search').value = '';
       if (document.getElementById('pdv-customer')) document.getElementById('pdv-customer').value = '';
+      if (document.getElementById('pdv-customer-select')) document.getElementById('pdv-customer-select').value = '';
+      if (document.getElementById('pdv-customer-results')) document.getElementById('pdv-customer-results').style.display = 'none';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
       ['pdv-cep', 'pdv-phone', 'pdv-neighborhood', 'pdv-street', 'pdv-number', 'pdv-ref'].forEach(id => {
         const el = document.getElementById(id);
@@ -10152,6 +10287,8 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       if (typeof populateClientNeighborhoodSelect === 'function') { populateClientNeighborhoodSelect(); updateClientFeePreview(); }
       clearClientForm();
       renderClientsList();
+      if (typeof syncCustomersFromOrders === 'function') syncCustomersFromOrders(true);
+      renderClientsList();
       openModal('clients-modal');
     }
 
@@ -10312,6 +10449,123 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       await persistStoreSettings();
       renderClientsList();
       showToast('Cliente removido.', 'info');
+    }
+
+    let __sfCustomersSyncTimer = null;
+    let __sfCustomersSyncHash = '';
+    function scheduleCustomersCloudSync(delayMs = 1800) {
+      try {
+        if (!fb || !fbDb || !state.activeLojaId || state.activeLojaId === 'local_default') return;
+        const payload = (Array.isArray(state.customers) ? state.customers : []).slice(0, 200);
+        const sig = JSON.stringify(payload.map(c => [c.id, c.name, c.phone, c.cep, c.neighborhood, c.address, c.deliveryFee]));
+        if (sig === __sfCustomersSyncHash) return;
+        if (__sfCustomersSyncTimer) clearTimeout(__sfCustomersSyncTimer);
+        __sfCustomersSyncTimer = setTimeout(async () => {
+          __sfCustomersSyncTimer = null;
+          try {
+            if (!fb || !fbDb || !state.activeLojaId || state.activeLojaId === 'local_default') return;
+            const latest = (Array.isArray(state.customers) ? state.customers : []).slice(0, 200);
+            const latestSig = JSON.stringify(latest.map(c => [c.id, c.name, c.phone, c.cep, c.neighborhood, c.address, c.deliveryFee]));
+            if (latestSig === __sfCustomersSyncHash) return;
+            await fb.setDoc(fb.doc(fbDb, 'lojas', state.activeLojaId), { customers: latest }, { merge: true });
+            __sfCustomersSyncHash = latestSig;
+          } catch {}
+        }, delayMs);
+      } catch {}
+    }
+
+    function syncCustomersFromOrders(silent = true) {
+      if (!Array.isArray(state.customers)) state.customers = [];
+      const orders = Array.isArray(state.orders) ? state.orders : [];
+      const normPhone = (p) => String(p || '').replace(/\D/g, '');
+      const normName = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const normNeigh = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const neighborhoods = Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+
+      const ignoredNames = new Set(['balcao', 'balcão', 'balcao / pdv', 'balcão / pdv', 'cliente entrega (pdv)', 'cliente', '']);
+      let added = 0;
+      let updated = 0;
+
+      orders.forEach((o, idx) => {
+        if (!o || o.status === 'cancelado') return;
+        const rawName = String(o.customerName || o.clienteNome || o.customer || '').trim();
+        const nameLow = normName(rawName);
+        if (!rawName || ignoredNames.has(nameLow)) return;
+
+        const phone = String(o.customerPhone || o.clienteTelefone || o.phone || '').trim();
+        const phoneDigits = normPhone(phone);
+        const addrObj = (o.endereco && typeof o.endereco === 'object') ? o.endereco : null;
+        const cep = String(addrObj?.cep || o.cep || '').trim();
+        const neighborhood = String(
+          addrObj?.bairro ||
+          o.neighborhood ||
+          (o.deliveryMode === 'pickup' ? '' : '')
+        ).trim();
+        const cleanNeigh = (neighborhood === 'Retirada no Balcão' || neighborhood === 'Entrega (PDV)') ? '' : neighborhood;
+        const address = String(
+          addrObj?.texto ||
+          (addrObj?.rua ? (addrObj.rua + (addrObj.numero ? ', ' + addrObj.numero : '')) : '') ||
+          (typeof o.endereco === 'string' ? o.endereco : '') ||
+          o.address ||
+          ''
+        ).trim();
+
+        const matchedNeigh = cleanNeigh
+          ? neighborhoods.find(n => normNeigh(n.name) === normNeigh(cleanNeigh))
+          : null;
+        const deliveryFee = matchedNeigh
+          ? Number(matchedNeigh.fee || 0)
+          : Number(o.deliveryFee || 0);
+
+        let existingIdx = -1;
+        if (phoneDigits && phoneDigits.length >= 8) {
+          existingIdx = state.customers.findIndex(c => normPhone(c.phone) === phoneDigits);
+        }
+        if (existingIdx < 0 && nameLow) {
+          existingIdx = state.customers.findIndex(c => normName(c.name) === nameLow);
+        }
+
+        if (existingIdx >= 0) {
+          const cur = state.customers[existingIdx];
+          let changed = false;
+          if (!cur.phone && phone) { cur.phone = phone; changed = true; }
+          if (!cur.cep && cep) { cur.cep = cep; changed = true; }
+          if (!cur.neighborhood && cleanNeigh) { cur.neighborhood = cleanNeigh; changed = true; }
+          if (!cur.address && address) { cur.address = address; changed = true; }
+          if ((!cur.deliveryFee || Number(cur.deliveryFee) === 0) && deliveryFee > 0) {
+            cur.deliveryFee = deliveryFee;
+            changed = true;
+          }
+          if (changed) updated++;
+        } else {
+          state.customers.push({
+            id: 'cli_ord_' + (o.id || (Date.now() + '_' + idx)),
+            name: rawName,
+            phone: phone || '',
+            cep: cep || '',
+            neighborhood: cleanNeigh || '',
+            deliveryFee: deliveryFee || 0,
+            address: address || '',
+            source: o.source === 'PDV' ? 'pdv' : 'pedido'
+          });
+          added++;
+        }
+      });
+
+      if (added > 0 || updated > 0) {
+        state.customers = state.customers.slice(0, 500);
+        try { saveLocalBackup(); } catch {}
+        if (typeof populatePdvCustomerSelect === 'function') {
+          populatePdvCustomerSelect(document.getElementById('pdv-customer')?.value || '');
+        }
+        if (typeof scheduleCustomersCloudSync === 'function') {
+          scheduleCustomersCloudSync();
+        }
+        if (!silent) {
+          showToast(`Clientes sincronizados: +${added} novo(s), ${updated} atualizado(s).`, 'success');
+        }
+      }
+      return { added, updated };
     }
 
     function renderClientsList() {
