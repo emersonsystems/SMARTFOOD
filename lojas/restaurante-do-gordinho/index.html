@@ -8950,7 +8950,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         if (el) el.value = '';
       });
       if (document.getElementById('pdv-mode')) {
-        do
+        document.getElementById('pdv-mode').value = 'pickup';
         togglePdvDeliveryFields();
       }
       function normalizeNeighborhoodKey(str) {
