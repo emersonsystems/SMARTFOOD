@@ -8966,7 +8966,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         const name = String(a?.name || '').trim();
         if (!name) return;
         const low = name.toLowerCase();
-        if (low.startsWith('carne:') || low.includes('frango') || low.includes('picanha') || low.includes('bife') || low.includes('calabresa') || low.includes('linguica') || low.includes('linguiça') || low.includes('costela') || low.includes('contra')) {
+        if (low.startsWith('carne:') || low.includes('frango') || low.includes('picanha') || low.includes('bife') || low.includes('calabresa') || low.includes('linguica') || low.includes('linguiça') || low.includes('costela') || low.includes('contra') || low.includes('prote')) {
           if (!seen.has(low)) { seen.add(low); opts.push({ name, price: Number(a.price || 0) }); }
         }
       });
@@ -8974,7 +8974,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         if (p.active === false) return;
         if (!isMeatOrProteinCategory(p?.category)) return;
         const targets = Array.isArray(p?.addonTargetCategories) ? p.addonTargetCategories : null;
-        if (targets && !targets.some(c => String(c || '').trim().toLowerCase() === catLow)) return;
+        if (targets && targets.length && !targets.some(c => String(c || '').trim().toLowerCase() === catLow)) return;
         const name = String(p?.name || '').trim();
         if (!name) return;
         const low = name.toLowerCase();
@@ -8983,12 +8983,17 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         const key = label.toLowerCase();
         if (!seen.has(key)) { seen.add(key); opts.push({ name: label, price: Number(p.price || 0) }); }
       });
+      if (!opts.length) {
+        ['Frango Grelhado', 'Bife Acebolado', 'Calabresa', 'Carne Ensopada', 'Linguiça'].forEach(n => {
+          opts.push({ name: 'Carne: ' + n, price: 0 });
+        });
+      }
       return opts;
     }
     function productNeedsPdvProteinModal(prod) {
       if (!prod) return false;
       const text = `${prod.category || ''} ${prod.name || ''}`.toLowerCase();
-      const isMeal = text.includes('marmit') || text.includes('quentinha') || text.includes('prato') || text.includes('executivo') || text.includes('refei');
+      const isMeal = text.includes('marmit') || text.includes('quentinha') || text.includes('prato') || text.includes('executivo') || text.includes('refei') || text.includes('combo');
       if (!isMeal) return false;
       const hasCheckedMeat = Array.from(document.querySelectorAll('.pdv-addon-cb:checked')).some(cb => {
         const n = String(cb.dataset.name || '').toLowerCase();
