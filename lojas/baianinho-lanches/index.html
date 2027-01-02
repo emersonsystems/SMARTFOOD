@@ -1276,7 +1276,7 @@
         <button type="button" class="btn btn-outline btn-block btn-sm" onclick="enterLocalDemoMode()">Entrar em Modo Teste Local</button>
         <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:12px;">
           Licença E IA Systems?
-          <button type="button" style="color:var(--success);font-weight:800;" onclick="abrirWhatsAppLicenca()">WhatsApp (22) 99831-1025</button>
+          <button type="button" style="color:var(--success);font-weight:800;" onclick="abrirWhatsAppLicenca()">WhatsApp (22) 99788-5721</button>
         </div>
       </div>
     </div>
@@ -1498,7 +1498,7 @@
           </div>
           <div>
             <label class="form-label" for="pdv-mode">Tipo</label>
-            <select id="pdv-mode">
+            <select id="pdv-mode" onchange="togglePdvDeliveryFields()">
               <option value="pickup">Retirada / Balcão</option>
               <option value="delivery">Entrega</option>
             </select>
@@ -1507,6 +1507,45 @@
         <div class="form-group">
           <label class="form-label" for="pdv-customer">Cliente (opcional)</label>
           <input type="text" id="pdv-customer" placeholder="Ex: Balcão / Nome" />
+        </div>
+        <div id="pdv-delivery-fields" class="form-group hidden" style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+          <strong style="font-size:12px;display:block;margin-bottom:8px;">Endereço de Entrega (PDV)</strong>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label" for="pdv-cep">Buscar por CEP (ViaCEP)</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="pdv-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" style="flex:1;" oninput="onPdvCepInput(this.value)" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="lookupPdvCep()">Buscar CEP</button>
+            </div>
+            <div id="pdv-cep-status" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
+          </div>
+          <div class="grid-2 form-group" style="margin-bottom:8px;">
+            <div>
+              <label class="form-label" for="pdv-phone">Telefone / WhatsApp</label>
+              <input type="text" id="pdv-phone" placeholder="Ex: (22) 99999-9999" />
+            </div>
+            <div>
+              <label class="form-label" for="pdv-neighborhood-select">Bairro Cadastrado (Taxa)</label>
+              <select id="pdv-neighborhood-select" onchange="onPdvNeighborhoodSelect()"></select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label" for="pdv-neighborhood">Bairro (manual / ajustável)</label>
+            <input type="text" id="pdv-neighborhood" placeholder="Ex: Centro / Virgem Santa" oninput="onPdvManualNeighborhoodInput()" />
+          </div>
+          <div class="grid-2 form-group" style="margin-bottom:8px;">
+            <div>
+              <label class="form-label" for="pdv-street">Rua / Avenida</label>
+              <input type="text" id="pdv-street" placeholder="Ex: Rua Principal" />
+            </div>
+            <div>
+              <label class="form-label" for="pdv-number">Número</label>
+              <input type="text" id="pdv-number" placeholder="Ex: 123" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="pdv-ref">Referência / Complemento (opcional)</label>
+            <input type="text" id="pdv-ref" placeholder="Ex: Perto do mercado, apto 202..." />
+          </div>
         </div>
         <div class="flex-between" style="margin-bottom:10px;padding:8px 12px;background:var(--surface-2);border-radius:10px;font-size:13px;">
           <span style="color:var(--text-muted);font-weight:700;">Total desta venda:</span>
@@ -1916,7 +1955,7 @@
         </div>
         <div class="flex-wrap">
           <button type="button" class="btn btn-primary btn-sm" onclick="openLicenseModal()">Ativar Chave Mestre</button>
-          <button type="button" class="btn btn-success btn-sm" onclick="abrirWhatsAppLicenca()">Solicitar Licença (22) 99831-1025</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="abrirWhatsAppLicenca()">Solicitar Licença (22) 99788-5721</button>
         </div>
       </div>
 
@@ -2246,7 +2285,7 @@
     <footer class="system-credit-footer" id="client-system-credit">
       <div>Sistema disponibilizado por <strong>E IA Systems</strong></div>
       <div class="system-credit-links">
-        <span>WhatsApp: (22) 99831-1025</span>
+        <span>WhatsApp: (22) 99788-5721</span><span>•</span><span>eiasystems.smartfood@gmail.com</span>
         <span>•</span>
         <span>Instagram: @eiasystems</span>
       </div>
@@ -2374,10 +2413,28 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="lic-key-input">Chave de Ativação</label>
-          <input type="text" id="lic-key-input" placeholder="SMARTFOOD-VALIDADE-XXXX-XXXX-XXXX" style="font-family:monospace;text-transform:uppercase;" />
+          <input type="text" id="lic-key-input" placeholder="SMARTFOOD-VALIDADE-XXXX-XXXX-XXXX ou SFM49..." style="font-family:monospace;" />
         </div>
         <button type="button" class="btn btn-primary btn-block" onclick="activateMasterKey()">Validar e Ativar Licença</button>
-        <button type="button" class="btn btn-success btn-block" style="margin-top:8px;" onclick="abrirWhatsAppLicenca()">Solicitar Licença (22) 99831-1025</button>
+        <button type="button" class="btn btn-success btn-block" style="margin-top:8px;" onclick="abrirWhatsAppLicenca()">Solicitar Licença (22) 99788-5721</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Selecionar Proteína (PDV) -->
+  <div class="modal-backdrop" id="pdv-protein-modal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="pdv-protein-title">Escolher Proteína</h3>
+          <p id="pdv-protein-subtitle" style="font-size:12px;color:var(--text-muted);margin-top:2px;"></p>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModal('pdv-protein-modal')">✕</button>
+      </div>
+      <div id="pdv-protein-options" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;margin-bottom:14px;"></div>
+      <div class="flex-between" style="gap:8px;">
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="confirmPdvProteinSelection(true)">Sem proteína</button>
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="confirmPdvProteinSelection(false)">Confirmar e Adicionar</button>
       </div>
     </div>
   </div>
@@ -2976,7 +3033,7 @@
     /* 2. CONSTANTES E ESTADO */
     const LICENSE_SECRET = 'E_IA_SYSTEMS_EMERSON_LOPES_2026_#SECURE';
     const LICENSE_SYSTEM = 'SMARTFOOD';
-    const SUPPORT_WHATSAPP = '5522998311025';
+    const SUPPORT_WHATSAPP = '5522997885721';
     const TRIAL_DAYS = 7;
 
     const DEFAULT_EIA_SVG = `
@@ -3598,9 +3655,10 @@
       return { valid: false };
     }
 
-    async function verifyMasterPlanKey(clean) {
-      const parts = clean.split('.');
-      if (parts.length !== 3 || parts[0] !== 'SFM49') return null;
+    async function verifyMasterPlanKey(rawOrClean) {
+      const raw = String(rawOrClean || '').trim();
+      const parts = raw.split('.');
+      if (parts.length !== 3 || parts[0].toUpperCase() !== 'SFM49') return null;
       const [, payloadB64, sig] = parts;
       const key = await crypto.subtle.importKey(
         'raw', new TextEncoder().encode(LICENSE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
@@ -3608,7 +3666,9 @@
       const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
       const expectedSig = btoa(String.fromCharCode(...new Uint8Array(mac)))
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 16);
-      if (sig !== expectedSig) return { ok: false, reason: 'Assinatura de chave mestre inválida.' };
+      if (sig !== expectedSig && sig.toUpperCase() !== expectedSig.toUpperCase()) {
+        return { ok: false, reason: 'Assinatura de chave mestre inválida.' };
+      }
       let payload;
       try {
         const pad = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
@@ -3631,9 +3691,10 @@
     }
 
     async function verifyLicenseKey(rawKey) {
-      const clean = String(rawKey || '').trim().toUpperCase();
+      const rawTrimmed = String(rawKey || '').trim();
+      const clean = rawTrimmed.toUpperCase();
       if (clean.startsWith('SFM49.')) {
-        const masterRes = await verifyMasterPlanKey(clean);
+        const masterRes = await verifyMasterPlanKey(rawTrimmed);
         if (masterRes) return masterRes;
       }
       const parts = clean.split('-');
@@ -3692,7 +3753,8 @@
     }
     function copyDeviceId() { copyText(getOrCreateDeviceId(), 'ID do dispositivo copiado!'); }
     async function activateMasterKey() {
-      const key = document.getElementById('lic-key-input').value.trim().toUpperCase();
+      const rawKey = document.getElementById('lic-key-input').value.trim();
+      const key = rawKey.toUpperCase().startsWith('SFM49.') ? rawKey : rawKey.toUpperCase();
       const res = await verifyLicenseKey(key);
       if (!res.ok) { showToast(res.reason, 'error'); return; }
       safeStorage.setItem('smartfood_license_key', key);
@@ -4601,7 +4663,7 @@
             <span>${state.store.isOpen ? 'Aberto • ' + state.store.hours : 'Fechado no momento'}</span>
           </div>
         </div>
-        <div style="padding:0 12px 16px;">${buildFreeDeliveryBannerHtml(true) ? `<div style='margin-bottom:10px;'>${buildFreeDeliveryBannerHtml(true)}</div>` : ''}${buildActiveCouponsBannerHtml(true)}${previewChipsHtml}${catalogHtml}<div class="system-credit-footer" style="margin:14px 0 0;"><div>Sistema disponibilizado por <strong>E IA Systems</strong></div><div class="system-credit-links"><span>WhatsApp: (22) 99831-1025</span><span>•</span><span>Instagram: @eiasystems</span></div></div></div>
+        <div style="padding:0 12px 16px;">${buildFreeDeliveryBannerHtml(true) ? `<div style='margin-bottom:10px;'>${buildFreeDeliveryBannerHtml(true)}</div>` : ''}${buildActiveCouponsBannerHtml(true)}${previewChipsHtml}${catalogHtml}<div class="system-credit-footer" style="margin:14px 0 0;"><div>Sistema disponibilizado por <strong>E IA Systems</strong></div><div class="system-credit-links"><span>WhatsApp: (22) 99788-5721</span><span>•</span><span>eiasystems.smartfood@gmail.com</span><span>•</span><span>Instagram: @eiasystems</span></div></div></div>
       `;
     }
 
@@ -9053,15 +9115,107 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       updatePdvPreviewTotal();
     }
 
-    function addPdvItemToCart() {
-      const item = getCurrentPdvFormItem();
-      if (!item) { showToast('Selecione um produto válido.', 'error'); return; }
+    let __pendingPdvProteinItem = null;
+    function getPdvProteinOptionsForProduct(prod) {
+      const catLow = String(prod?.category || 'Pratos Principais').trim().toLowerCase();
+      const opts = [];
+      const seen = new Set();
+      (Array.isArray(prod?.addons) ? prod.addons : []).forEach(a => {
+        const name = String(a?.name || '').trim();
+        if (!name) return;
+        const low = name.toLowerCase();
+        if (low.startsWith('carne:') || low.includes('frango') || low.includes('picanha') || low.includes('bife') || low.includes('calabresa') || low.includes('linguica') || low.includes('linguiça') || low.includes('costela') || low.includes('contra')) {
+          if (!seen.has(low)) { seen.add(low); opts.push({ name, price: Number(a.price || 0) }); }
+        }
+      });
+      (Array.isArray(state.products) ? state.products : []).forEach(p => {
+        if (p.active === false) return;
+        if (!isMeatOrProteinCategory(p?.category)) return;
+        const targets = Array.isArray(p?.addonTargetCategories) ? p.addonTargetCategories : null;
+        if (targets && !targets.some(c => String(c || '').trim().toLowerCase() === catLow)) return;
+        const name = String(p?.name || '').trim();
+        if (!name) return;
+        const low = name.toLowerCase();
+        if (low === 'carne, frango e linguiça' || low === 'carne, frango e linguica') return;
+        const label = low.startsWith('carne:') ? name : ('Carne: ' + name);
+        const key = label.toLowerCase();
+        if (!seen.has(key)) { seen.add(key); opts.push({ name: label, price: Number(p.price || 0) }); }
+      });
+      return opts;
+    }
+    function productNeedsPdvProteinModal(prod) {
+      if (!prod) return false;
+      const text = `${prod.category || ''} ${prod.name || ''}`.toLowerCase();
+      const isMeal = text.includes('marmit') || text.includes('quentinha') || text.includes('prato') || text.includes('executivo') || text.includes('refei');
+      if (!isMeal) return false;
+      const hasCheckedMeat = Array.from(document.querySelectorAll('.pdv-addon-cb:checked')).some(cb => {
+        const n = String(cb.dataset.name || '').toLowerCase();
+        return n.startsWith('carne:') || n.includes('frango') || n.includes('picanha') || n.includes('bife') || n.includes('calabresa') || n.includes('linguica') || n.includes('linguiça');
+      });
+      if (hasCheckedMeat) return false;
+      return getPdvProteinOptionsForProduct(prod).length > 0;
+    }
+    function openPdvProteinModal(item, options) {
+      __pendingPdvProteinItem = item;
+      const titleEl = document.getElementById('pdv-protein-title');
+      const subEl = document.getElementById('pdv-protein-subtitle');
+      const listEl = document.getElementById('pdv-protein-options');
+      if (titleEl) titleEl.textContent = `Proteína — ${item.name}`;
+      if (subEl) subEl.textContent = 'Selecione a proteína para este item do PDV:';
+      if (listEl) {
+        listEl.innerHTML = options.map((opt, idx) => `
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);cursor:pointer;">
+            <span style="display:flex;align-items:center;gap:8px;font-weight:600;">
+              <input type="radio" name="pdv-protein-choice" value="${idx}" ${idx === 0 ? 'checked' : ''} />
+              <span>${opt.name}</span>
+            </span>
+            <strong style="color:var(--primary);font-size:12px;">${opt.price > 0 ? '+' + formatBRL(opt.price) : 'Incluso'}</strong>
+          </label>
+        `).join('');
+        listEl.dataset.options = JSON.stringify(options);
+      }
+      openModal('pdv-protein-modal');
+    }
+    function confirmPdvProteinSelection(skipProtein) {
+      const item = __pendingPdvProteinItem;
+      __pendingPdvProteinItem = null;
+      const listEl = document.getElementById('pdv-protein-options');
+      let options = [];
+      try { options = JSON.parse(listEl?.dataset?.options || '[]'); } catch {}
+      closeModal('pdv-protein-modal');
+      if (!item) return;
+      if (!skipProtein) {
+        const checked = document.querySelector('input[name="pdv-protein-choice"]:checked');
+        const idx = checked ? Number(checked.value) : -1;
+        const chosen = idx >= 0 ? options[idx] : null;
+        if (chosen) {
+          item.addons = Array.isArray(item.addons) ? [...item.addons] : [];
+          if (!item.addons.some(a => String(a.name || '').toLowerCase() === chosen.name.toLowerCase())) {
+            item.addons.unshift({ name: chosen.name, price: Number(chosen.price || 0) });
+            item.unitPrice = Number(item.unitPrice || 0) + Number(chosen.price || 0);
+          }
+        }
+      }
+      finalizePdvCartPush(item);
+    }
+    function finalizePdvCartPush(item) {
       state.pdvCart.push(item);
       document.getElementById('pdv-qty').value = '1';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
       document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
       renderPdvCartUI();
       showToast(`${item.qty}x ${item.name} adicionado à venda!`, 'success');
+    }
+    function addPdvItemToCart() {
+      const item = getCurrentPdvFormItem();
+      if (!item) { showToast('Selecione um produto válido.', 'error'); return; }
+      const prod = state.products.find(p => p.id === item.productId);
+      if (productNeedsPdvProteinModal(prod)) {
+        const opts = getPdvProteinOptionsForProduct(prod);
+        openPdvProteinModal(item, opts);
+        return;
+      }
+      finalizePdvCartPush(item);
     }
 
     function removePdvCartItem(idx) {
@@ -9077,13 +9231,125 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
     function updatePdvPreviewTotal() {
       const el = document.getElementById('pdv-total-preview');
       if (!el) return;
+      const fee = typeof getSelectedPdvDeliveryFee === 'function' ? getSelectedPdvDeliveryFee() : 0;
+      const feeSuffix = fee > 0 ? ` + taxa ${formatBRL(fee)}` : '';
       if (state.pdvCart.length) {
         const sum = state.pdvCart.reduce((s, it) => s + it.unitPrice * it.qty, 0);
-        el.textContent = `${formatBRL(sum)} (${state.pdvCart.length} item(ns))`;
+        el.textContent = `${formatBRL(sum + fee)} (${state.pdvCart.length} item(ns)${feeSuffix})`;
         return;
       }
       const cur = getCurrentPdvFormItem();
-      el.textContent = formatBRL(cur ? cur.unitPrice * cur.qty : 0);
+      const base = cur ? cur.unitPrice * cur.qty : 0;
+      el.textContent = `${formatBRL(base + fee)}${fee > 0 ? feeSuffix : ''}`;
+    }
+
+    function normalizeNeighborhoodKey(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    }
+
+    function getPdvNeighborhoods() {
+      return Array.isArray(state.neighborhoods) ? state.neighborhoods : [];
+    }
+
+    function populatePdvNeighborhoodSelect(selectedName = '') {
+      const sel = document.getElementById('pdv-neighborhood-select');
+      if (!sel) return;
+      const list = getPdvNeighborhoods();
+      const prev = selectedName || sel.value || '';
+      sel.innerHTML = '<option value="">Selecione um bairro cadastrado...</option>' + list.map((n, idx) => {
+        const fee = Number(n.fee || 0);
+        const timeTxt = n.time ? ` • ${n.time}` : '';
+        return `<option value="${idx}">${n.name} — ${formatBRL(fee)}${timeTxt}</option>`;
+      }).join('');
+      if (prev !== '') {
+        const matchedIdx = list.findIndex(n => String(n.name) === String(prev) || normalizeNeighborhoodKey(n.name) === normalizeNeighborhoodKey(prev));
+        if (matchedIdx >= 0) sel.value = String(matchedIdx);
+      }
+    }
+
+    function getSelectedPdvDeliveryFee() {
+      const mode = document.getElementById('pdv-mode')?.value || 'pickup';
+      if (mode !== 'delivery') return 0;
+      const sel = document.getElementById('pdv-neighborhood-select');
+      const list = getPdvNeighborhoods();
+      if (sel && sel.value !== '' && list[Number(sel.value)]) {
+        return Number(list[Number(sel.value)].fee || 0);
+      }
+      const manual = (document.getElementById('pdv-neighborhood')?.value || '').trim();
+      if (manual) {
+        const found = list.find(n => normalizeNeighborhoodKey(n.name) === normalizeNeighborhoodKey(manual));
+        if (found) return Number(found.fee || 0);
+      }
+      return 0;
+    }
+
+    function onPdvNeighborhoodSelect() {
+      const sel = document.getElementById('pdv-neighborhood-select');
+      const list = getPdvNeighborhoods();
+      const inp = document.getElementById('pdv-neighborhood');
+      if (sel && sel.value !== '' && list[Number(sel.value)] && inp) {
+        inp.value = list[Number(sel.value)].name;
+      }
+      updatePdvPreviewTotal();
+    }
+
+    function onPdvManualNeighborhoodInput() {
+      const inp = document.getElementById('pdv-neighborhood');
+      const sel = document.getElementById('pdv-neighborhood-select');
+      if (!inp || !sel) return;
+      const list = getPdvNeighborhoods();
+      const idx = list.findIndex(n => normalizeNeighborhoodKey(n.name) === normalizeNeighborhoodKey(inp.value));
+      sel.value = idx >= 0 ? String(idx) : '';
+      updatePdvPreviewTotal();
+    }
+
+    function onPdvCepInput(raw) {
+      const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+      const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+      const el = document.getElementById('pdv-cep');
+      if (el && el.value !== formatted) el.value = formatted;
+      if (digits.length === 8) lookupPdvCep();
+    }
+
+    async function lookupPdvCep() {
+      const cepEl = document.getElementById('pdv-cep');
+      const statusEl = document.getElementById('pdv-cep-status');
+      const digits = String(cepEl?.value || '').replace(/\D/g, '');
+      if (digits.length !== 8) {
+        if (statusEl) statusEl.textContent = 'Informe um CEP com 8 dígitos.';
+        return;
+      }
+      if (statusEl) statusEl.textContent = 'Buscando CEP...';
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (!res.ok || data?.erro) {
+          if (statusEl) statusEl.textContent = 'CEP não encontrado.';
+          return;
+        }
+        const streetEl = document.getElementById('pdv-street');
+        const neighEl = document.getElementById('pdv-neighborhood');
+        if (streetEl && data.logradouro) streetEl.value = data.logradouro;
+        if (neighEl && data.bairro) neighEl.value = data.bairro;
+        populatePdvNeighborhoodSelect(data.bairro || '');
+        const fee = getSelectedPdvDeliveryFee();
+        if (statusEl) {
+          statusEl.textContent = data.bairro
+            ? `Encontrado: ${data.bairro} • Taxa: ${formatBRL(fee)}`
+            : `Encontrado: ${data.localidade || ''}`;
+        }
+        updatePdvPreviewTotal();
+      } catch {
+        if (statusEl) statusEl.textContent = 'Falha ao consultar CEP.';
+      }
+    }
+
+    function togglePdvDeliveryFields() {
+      const mode = document.getElementById('pdv-mode')?.value || 'pickup';
+      const box = document.getElementById('pdv-delivery-fields');
+      if (box) box.classList.toggle('hidden', mode !== 'delivery');
+      if (mode === 'delivery') populatePdvNeighborhoodSelect();
+      updatePdvPreviewTotal();
     }
 
     async function registerPdvSale() {
@@ -9096,7 +9362,24 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       const payment = document.getElementById('pdv-payment').value;
       const deliveryMode = document.getElementById('pdv-mode')?.value || 'pickup';
       const customer = (document.getElementById('pdv-customer')?.value || '').trim();
-      const total = saleItems.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+      const pdvCep = (document.getElementById('pdv-cep')?.value || '').trim();
+      const pdvPhone = (document.getElementById('pdv-phone')?.value || '').trim();
+      const pdvNeighborhood = (document.getElementById('pdv-neighborhood')?.value || '').trim();
+      const pdvStreet = (document.getElementById('pdv-street')?.value || '').trim();
+      const pdvNumber = (document.getElementById('pdv-number')?.value || '').trim();
+      const pdvRef = (document.getElementById('pdv-ref')?.value || '').trim();
+      const hasAddress = deliveryMode === 'delivery' && (pdvStreet || pdvNeighborhood || pdvNumber || pdvRef || pdvCep);
+      const pdvEndereco = hasAddress ? {
+        cep: pdvCep,
+        rua: pdvStreet,
+        numero: pdvNumber,
+        bairro: pdvNeighborhood,
+        referencia: pdvRef,
+        texto: [pdvStreet && pdvNumber ? `${pdvStreet}, ${pdvNumber}` : (pdvStreet || pdvNumber), pdvNeighborhood, pdvCep ? `CEP ${pdvCep}` : '', pdvRef ? `(${pdvRef})` : ''].filter(Boolean).join(' - ')
+      } : null;
+      const subtotal = saleItems.reduce((s, it) => s + it.unitPrice * it.qty, 0);
+      const deliveryFee = deliveryMode === 'delivery' ? getSelectedPdvDeliveryFee() : 0;
+      const total = subtotal + deliveryFee;
       const custTxt = customer ? ` (${customer})` : '';
       const summaryLabel = saleItems.map(it => `${it.qty}x ${it.name}`).join(', ');
 
@@ -9107,6 +9390,7 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         deliveryMode,
         label: `PDV: ${summaryLabel}${custTxt}`,
         amount: total,
+        deliveryFee,
         payment,
         items: saleItems,
         customer,
@@ -9118,6 +9402,18 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
       if (document.getElementById('pdv-product-search')) document.getElementById('pdv-product-search').value = '';
       if (document.getElementById('pdv-customer')) document.getElementById('pdv-customer').value = '';
       if (document.getElementById('pdv-obs')) document.getElementById('pdv-obs').value = '';
+      ['pdv-cep', 'pdv-phone', 'pdv-neighborhood', 'pdv-street', 'pdv-number', 'pdv-ref'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const selNeigh = document.getElementById('pdv-neighborhood-select');
+      if (selNeigh) selNeigh.value = '';
+      const cepStatus = document.getElementById('pdv-cep-status');
+      if (cepStatus) cepStatus.textContent = '';
+      if (document.getElementById('pdv-mode')) {
+        document.getElementById('pdv-mode').value = 'pickup';
+        togglePdvDeliveryFields();
+      }
       document.querySelectorAll('.pdv-addon-cb:checked').forEach(cb => { cb.checked = false; });
       renderPdvCartUI();
 
@@ -9127,17 +9423,17 @@ const groupOrder = (showProteins ? ['Proteínas'] : []).concat((isSnackDish || h
         orderNumber,
         createdAt: Date.now(),
         dateStr: new Date().toLocaleString('pt-BR'),
-        status: 'preparo',
+        status: deliveryMode === 'delivery' ? 'novo' : 'preparo',
         stockDecremented: true,
         source: 'PDV',
-        customerName: customer || 'Balcão / PDV',
-        customerPhone: '',
+        customerName: customer || (deliveryMode === 'delivery' ? 'Cliente Entrega (PDV)' : 'Balcão / PDV'),
+        customerPhone: pdvPhone,
         deliveryMode,
-        neighborhood: deliveryMode === 'delivery' ? 'Entrega (PDV)' : 'Retirada no Balcão',
-        endereco: null,
+        neighborhood: deliveryMode === 'delivery' ? (pdvNeighborhood || 'Entrega (PDV)') : 'Retirada no Balcão',
+        endereco: pdvEndereco,
         items: saleItems,
-        subtotal: total,
-        deliveryFee: 0,
+        subtotal,
+        deliveryFee,
         total,
         paymentMethod: payment,
         troco: ''
